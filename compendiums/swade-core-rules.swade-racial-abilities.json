@@ -29,7 +29,7 @@
     },
     "ADDAsFXsFJvZsIwc": {
       "name": "Zusätzliche Aktion",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Das Wesen hat zusätzliche Gliedmaßen, beschleunigte Reflexe oder eine außergewöhnliche Hand-Auge-Koordination. Es kann pro Zug 2 Punkte Abzug für @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03multiactions00]{Mehrfachaktionen} ignorieren.</p>\n<p><strong>Wert:</strong> 3</p>\n<p><strong>Maximum:</strong> 1</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Das Wesen hat zusätzliche Gliedmaßen, beschleunigte Reflexe oder eine außergewöhnliche Hand-Auge-Koordination. Es kann pro Zug -2 Punkte Abzug für @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03multiactions00]{Mehrfachaktionen} ignorieren.</p>\n<p><strong>Wert:</strong> 3</p>\n<p><strong>Maximum:</strong> 1</p>\n</div>",
       "Quelle": "SWADE Core Rules"
     },
     "AINCsFXsFJvZsIwc": {

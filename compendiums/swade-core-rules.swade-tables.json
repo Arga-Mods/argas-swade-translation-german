@@ -34,7 +34,7 @@
           "description": "<div class=\"swade-core\"><strong>Inspiration:</strong> Das Glück ist mit den Mutigen. Der clevere Held erhält einen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Benny}.</div>"
         },
         "4-5": {
-          "description": "<div class=\"swade-core\"><strong>Doppeltes Pech:</strong> Das Ziel ist @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00#abgelenkt-verwundbar]{Abgelenkt und Verwundbar}.</div>"
+          "description": "<div class=\"swade-core\"><strong>Doppeltes Pech:</strong> Das Ziel ist @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00#abgelenkt-and-verwundbar]{Abgelenkt und Verwundbar}.</div>"
         },
         "6-8": {
           "description": "<div class=\"swade-core\"><strong>Angeschlagen:</strong> Der Feind ist @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00#angeschlagen]{Angeschlagen}.</div>"
@@ -160,10 +160,10 @@
           "description": "<div class=\"swade-core\"><strong>Adrenalinschub:</strong> Der Kampfreflex des Helden übernimmt die Kontrolle. Er handelt in dieser Runde, als hätte er einen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actioncardsi00#das-herunterzahlen]{Joker} gezogen!</div>"
         },
         "4-6": {
-          "description": "<div class=\"swade-core\"><strong>Abgelenkt:</strong> Der Held ist bis zum Ende seines nächsten Zugs @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00#abgelenkt-verwundbar]{Abgelenkt}.</div>"
+          "description": "<div class=\"swade-core\"><strong>Abgelenkt:</strong> Der Held ist bis zum Ende seines nächsten Zugs @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00#abgelenkt-and-verwundbar]{Abgelenkt}.</div>"
         },
         "7-9": {
-          "description": "<div class=\"swade-core\"><strong>Verwundbar:</strong> Der Held ist bis zum Ende seines nächsten Zugs @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00#abgelenkt-verwundbar]{Verwundbar}.</div>"
+          "description": "<div class=\"swade-core\"><strong>Verwundbar:</strong> Der Held ist bis zum Ende seines nächsten Zugs @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00#abgelenkt-and-verwundbar]{Verwundbar}.</div>"
         },
         "10-12": {
           "description": "<div class=\"swade-core\"><strong>Angeschlagen:</strong> Der Charakter ist @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00#angeschlagen]{Angeschlagen}.</div>"

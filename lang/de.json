@@ -1,4 +1,6 @@
 {
+  "Close": "Schließen",
+  "Save Changes": "Änderungen speichern",
   "SWADE_CORE_RULES": {
     "Cost": "Punktwert: {cost}",
     "Filters": "Filter",
@@ -77,8 +79,19 @@
       }
     }
   },
+  "TYPES": {
+    "Item": {
+      "ancestry": "Abstammung"
+    }
+  },
   "SWADE": {
-    "Add": "Hinzufügen",
+    "ButtonSubmit": "Übernehmen",
+    "Ancestry": "Abstammung",
+    "AncestralAbilities": "Abstammungseigenarten",
+    "CannotAddAncestryToAncestry": "Eine Abstammung bzw. ein Archetyp kann nicht zu einer Abstammung bzw. einem Archetyp hinzugefügt werden!",
+    "Validation": {
+      "OnlyOneAncestry": "Ein Charakter kann nur eine Abstammung auf einmal haben."
+    },
     "Remove": "Entfernen",
     "Effects": "Effekte",
     "GangUpDamage": "Überzahlbonus",

@@ -32,10 +32,8 @@ async function argaToggleLanguage() {
         const uuid = app.document?.uuid;
         const packId = app.collection?.metadata?.id;
         if (uuid) {
-          // Eingebettete Journal-Seiten (die Kapitelseiten eines geöffneten
-          // Regel-Journals) nicht als eigenes Fenster merken: sonst öffnet das
-          // Wiederherstellen beim Sprachwechsel jede Seite einzeln als Editor.
-          // Der Journal-Eintrag selbst wird weiter normal gemerkt.
+          // Eingebettete Journal-Seiten nicht merken, sonst oeffnet das
+          // Wiederherstellen jede Kapitelseite einzeln als Editor.
           if (uuid.includes(".JournalEntryPage.") || app.document?.documentName === "JournalEntryPage") return;
           if (seen.has("u:" + uuid)) return;
           seen.add("u:" + uuid);
@@ -71,8 +69,7 @@ async function argaToggleLanguage() {
   }
   ui.notifications.info(`Umschalten zu: ${label}`);
   await new Promise((r) => setTimeout(r, 1500));
-  // Markierung fuer register.js: nach dem Neuladen das Begrüßungsfenster einmal
-  // ueberspringen, da der Sprachwechsel hier bewusst ausgeloest wurde.
+  // register.js ueberspringt das Begruessungsfenster nach diesem Neuladen.
   try { sessionStorage.setItem("argas-swade-translation-german.suppressWelcome", "1"); } catch (e) {}
   await game.settings.set("core", "language", next);
   location.reload();

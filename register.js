@@ -4,9 +4,8 @@ function argaModuleDisabled() {
   try { return game.settings.get(MODULE_ID, 'moduleDisabled') === true; } catch (e) { return false; }
 }
 
-// Originalmodul (kostenpflichtig) aktiv? HARTE Voraussetzung – ohne das Original
-// findet keine Übersetzung statt. Die `requires`-Angabe in module.json lässt sich
-// leicht entfernen, daher zusätzlich dieser Laufzeit-Check.
+// Ohne das Originalmodul findet keine Übersetzung statt. Die `requires`-Angabe
+// in module.json lässt sich entfernen, daher zusätzlich diese Laufzeit-Prüfung.
 function coreRulesActive() {
   try { return game.modules.get('swade-core-rules')?.active === true; } catch (e) { return false; }
 }
@@ -41,7 +40,7 @@ function argaRegisterSettings() {
   });
   game.settings.register(MODULE_ID, 'welcomeDismissed', {
     name: 'Begrüßungsfenster ausblenden',
-    hint: 'Das Begrüßungsfenster wird nur noch bei Vorliegen wichtiger Neuerungen angezeigt.',
+    hint: 'Das Begrüßungsfenster wird ausgeblendet, solange alle Voraussetzungen erfüllt sind. Fehlt später wieder eine davon – etwa die metrische Gewichtseinheit –, erscheint es erneut.',
     scope: 'client',
     config: true,
     type: Boolean,
@@ -49,9 +48,9 @@ function argaRegisterSettings() {
   });
 }
 
-// Englische Aktionsnamen -> Deutsch. Genutzt vom actionButtons-Converter (Babele,
-// Kompendien) UND vom Anzeige-Patch fuer system-injizierte Activity-Buttons (Frenzy
-// & Co.) weiter unten. Eine Tabelle, damit beide Wege identisch uebersetzen.
+// Englische Aktionsnamen -> Deutsch. Genutzt vom actionButtons-Converter und vom
+// Anzeige-Patch fuer die vom System eingefuegten Aktions-Knoepfe weiter unten -
+// eine Tabelle, damit beide Wege identisch uebersetzen.
 const ACTION_NAME_MAP = {
   "Damage": "Schaden",
   "Disarm Limb (Strength)": "Entwaffnen vermeiden (Treffer Gliedmaße)",
@@ -66,7 +65,7 @@ const ACTION_NAME_MAP = {
   "Money Talks": "Lass Geld fließen (+2)",
   "Busting Heads": "Schädel einschlagen (+2)",
   "Resist (Vigor)": "Widerstehen (Konstitution)",
-  "Knockout Poison": "Betäubendes Gift (K.O.)",
+  "Knockout Poison": "K.O.-Gift",
   "Lethal Poison": "Tödliches Gift",
   "Mild Poison": "Leichtes Gift",
   "Paralyzing Poison": "Lähmendes Gift",
@@ -75,23 +74,23 @@ const ACTION_NAME_MAP = {
   "Oppose (Athletics)": "Verteidigen (Athletik)",
   "Avoid Prone": "Sturz vermeiden",
   "Avoid Prone (raise)": "Sturz vermeiden (gg. Steigerung)",
-  "Heal Selected": "Heilung anwenden (Token auswählen)",
+  "Heal Selected": "Ausgewählte heilen",
   "Resist": "Widerstehen",
   "Unwilling Target": "Unwilliges Ziel",
   "Apply Status": "Status anwenden",
   "Apply Effect": "Effekt anwenden",
   "Remove Status": "Status entfernen",
   "Shake Off": "Effekt abschütteln",
-  "Shake Off (Strong)": "Effekt abschütteln (gg. Steigerung)",
+  "Shake Off (Strong)": "Effekt abschütteln (Stark)",
   "Spirit": "Willenskraft",
-  "Spirit (Raise)": "Willenskraft (gg. Steigerung)",
+  "Spirit (Raise)": "Willenskraft (Steigerung)",
   "Vigor": "Konstitution",
-  "Vigor (Raise)": "Konstitution (gg. Steigerung)",
+  "Vigor (Raise)": "Konstitution (Steigerung)",
   "Touch Attack": "Berührungsangriff",
   "Damage (3d6)": "Schaden (3W6)",
   "Smite Weapons": "Waffen verzaubern",
   "Add Edges": "Talent hinzufügen",
-  "Bash (d12)": "Rammen (W12+W6) - [Steigerung]",
+  "Bash (d12)": "Hieb (W12)",
   "d10+d6": "Stoßen (W10+W6)",
   "Push": "Stoßen",
   "RoF 2 Attack": "FR 2 Angriff",
@@ -106,10 +105,10 @@ const ACTION_NAME_MAP = {
   "Snapfire RoF 3": "Schnellfeuer FR 3",
   "Snapfire RoF 4": "Schnellfeuer FR 4",
   "Snapfire RoF 5": "Schnellfeuer FR 5",
-  "Short Range": "Kurze Reichweite",
-  "Medium Range": "Mittlere Reichweite",
-  "Long Range": "Lange Reichweite",
-  "Close Range": "Kurze Reichweite",
+  "Short Range": "Kurze Entfernung",
+  "Medium Range": "Mittlere Entfernung",
+  "Long Range": "Weite Entfernung",
+  "Close Range": "Kurze Entfernung",
   "Close Range AP": "Kurze Reichweite PB",
   "Slugs": "Flintenlaufgeschosse",
   "Double Barrel Slugs": "Doppellauf Flintenlaufgeschosse",
@@ -121,7 +120,7 @@ const ACTION_NAME_MAP = {
   "Attached to Rifle": "Am Gewehr befestigt",
   "Fighting": "Kämpfen",
   "Athletics (throwing)": "Athletik (Werfen)",
-  "Overcharge": "Überladung",
+  "Overcharge": "Überladen",
   "Three-Round Burst": "Dreier-Feuerstoß",
   "A-2 Three-Round Burst": "A-2 Dreier-Feuerstoß",
   "Nonlethal Damage": "Betäubungsschaden",
@@ -129,15 +128,15 @@ const ACTION_NAME_MAP = {
   "Bombard, Precise Location": "Bombardieren, Genaue Position",
   "Bombard, Rough Location": "Bombardieren, Ungefähre Position",
   "Inflict Poison": "Gift injizieren",
-  "Resist Poison": "Gift widerstehen",
-  "Resist Poison (-4)": "Gift widerstehen (−4)",
+  "Resist Poison": "Widerstehen (Gift)",
+  "Resist Poison (-4)": "Widerstehen (Gift, -4)",
   "Wild Attack": "Rücksichtsloser Angriff",
-  "Apply Cards": "Aktionskarte anbieten",
+  "Apply Cards": "Karte(n) anbieten",
   "Attempt to Acquire Skill": "Fertigkeit erwerben",
-  "Support (Performance)": "Unterstützung (Darstellung)",
-  "Support (Persuasion)": "Unterstützung (Überreden)",
-  "Test (Intimidation)": "Herausforderung (Einschüchtern)",
-  "Test (Taunt)": "Herausforderung (Provozieren)",
+  "Support (Performance)": "Unterstützen (Darbietung)",
+  "Support (Persuasion)": "Unterstützen (Überreden)",
+  "Test (Intimidation)": "Herausfordern (Einschüchtern)",
+  "Test (Taunt)": "Herausfordern (Provozieren)",
   "Resist Test (Smarts)": "Herausforderung widerstehen (Verstand)",
   "Resist Test (Spirit)": "Herausforderung widerstehen (Willenskraft)",
   "ROF2": "FR 2",
@@ -161,15 +160,84 @@ const ACTION_NAME_MAP = {
   "Shotgun — Slugs (Trait)": "Schrotflinte — Flintenlaufgeschosse (Probe)",
   "Shotgun — Slugs (Damage)": "Schrotflinte — Flintenlaufgeschosse (Schaden)",
   "Shotgun — Double Barrel Slugs (Damage)": "Schrotflinte — Doppellauf Flintenlaufgeschosse (Schaden)",
+  // Wortlaut muss mit argas-swade-scifi-companion-german uebereinstimmen: beide
+  // Module schreiben system.actions.additional, bei abweichenden Werten
+  // entschiede die Auswertungsreihenfolge.
+  "Bash": "Zuschlagen",
+};
+
+// Englische Ausprägungstexte der Mächte (system.trapping) -> Deutsch. Nötig für
+// in Akteure eingebettete Mächte: die haben keine Eintragsdaten und blieben
+// sonst englisch. Werte wörtlich aus den Pack-Einträgen.
+const POWER_TRAPPING_MAP = {
+  "Concentration, a dull glow around the protected character, a fetish": "Konzentration, ein schwaches Leuchten um den beschützten Charakter, ein Fetisch.",   // Arcane Protection
+  "Holy items, arcane symbols, handful of salt": "Heilige Gegenstände, arkane Symbole, eine Handvoll Salz.",   // Banish
+  "Fire, ice, thorns, force, bones, energy.": "Feuer, Eis, Dornen, Kraftfeld, Knochen, Energie.",   // Barrier
+  "The caster concentrates and gestures with his hands.": "Der Wirker konzentriert sich und gestikuliert mit den Händen.",   // Beast Friend
+  "Balls of fire, ice, light, darkness, colored bolts, swarm of insects": "Bälle aus Feuer, Eis, Licht, Dunkelheit, farbige Geschosse, Insektenschwärme.",   // Blast
+  "Bright flash of light, sand in eyes, confusion": "Heller Lichtblitz, Sand in den Augen, Verwirrung.",   // Blind
+  "Fire, ice, light, darkness, colored bolts, a stream of insects": "Feuer, Eis, Licht, Dunkelheit, farbige Geschosse, Insektenschwärme.",   // Bolt
+  "Physical change, glowing aura, potions": "Körperliche Veränderung, leuchtende Aura, Tränke.",   // Boost/Lower Trait
+  "Dissolving into the earth and appearing elsewhere.": "Mit der Erde verschmelzen und anderswo wieder auftauchen.",   // Burrow
+  "A shower of flames, light or other matter of energy.": "Ein Schwall aus Flammen, Licht oder anderer Materie oder Energie.",   // Burst
+  "Hypnotic lights, brief illusions, loud noises.": "Hypnotisches Licht, kurze Illusionen, laute Geräusche.",   // Confusion
+  "Fiery aura, spikes, electrical field": "Flammenaura, Stacheln, elektrisches Feld",   // Damage Field
+  "Glowing eyes, dilated pupils, sonic sight": "Leuchtende Augen, erweiterte Pupillen, Ultraschall-Sicht.",   // Darksight
+  "Mystical shield, gust of wind, phantom servant that intercepts missiles": "Mystischer Schild, Windstoß, Geist der Geschosse abfängt.",   // Deflection
+  "Waving hands, whispered words.": "Handgewedel, geflüsterte Worte.",   // Detect/Conceal Arcana
+  "Malleable features, illusionary appearance, hair of new form": "Verformbare Züge, illusionäres Aussehen, Haare der neuen Gestalt.",   // Disguise
+  "Waving hands, whispered words": "Handgewedel, geflüsterte Worte.",   // Dispel
+  "Seances, prayers, demonic interrogation.": "Seancen, Gebete, dämonisches Verhör.",   // Divination
+  "Prayer, whispered words, gestures": "Gebete, geflüsterte Worte, Gesten.",   // Drain Power Points
+  "A few simple gestures": "Einige einfache Gesten.",   // Elemental Manipulation
+  "Concentration, a warm or sympathetic smile, exchanging a pleasantry": "Konzentration, ein warmes oder mitfühlendes Lächeln, Nettigkeiten austauschen.",   // Empathy
+  "Glue bomb, vines, handcuffs, webs.": "Leimbombe, Ranken, Handschellen, Netze.",   // Entangle
+  "A mark on the forehead, potions, gills.": "Ein Zeichen auf der Stirn, Tränke, Kiemen.",   // Environmental Protection
+  "Invisibly marked targets, guiding winds, eagle eyes": "Mega-Zoom-Brille, Projektion des eigenen Bewusstseins, Adleraugen.",   // Farsight
+  "Gestures, eldritch energy, cold chills": "Gesten, unheimliche Energie, kaltes Schaudern.",   // Fear
+  "Gusty winds, wings, broomsticks": "Windstöße, Schwingen, Hexenbesen.",   // Fly
+  "Gestures, words of power, potions": "Gesten, Worte der Macht, Tränke.",   // Growth/Shrink
+  "Whirlwind, chaotic poltergeists, repulsion field": "Ausprägungen: Wirbelwind, chaotische Poltergeister, Abstoßungsfeld.",   // Havoc
+  "Laying on hands, touching the victim with a holy symbol, prayer": "Hände auflegen, das Opfer mit einem heiligen Symbol berühren, Gebete.",   // Healing
+  "Magical spells, holograms, \"ethereal materializers\"": "Magische Zauberformeln, Hologramme, \"Äthermaterialisatoren\"",   // Illusion
+  "Ghost form, body of shadow, gaseous transformation": "Geistergestalt, Schattenkörper, Verwandlung in Gas.",   // Intangibility
+  "Powder, potion, iridescent lights": "Pulver, Trank, schillernde Lichter.",   // Invisibility
+  "Illusionary torch, sunlight, darkness, thick fogs": "Illusionäre Fackel, Sonnenlicht, Dunkelheit, dichter Nebel.",   // Light / Darkness
+  "Headpieces, talismans, of Tao or other gods, crystals": "Kopfschmuck, Talismane von Tao oder anderen Göttern, Kristalle.",   // Mind Link
+  "Psionic invasion, soulsight": "Psionisches Eindringen, Seelensicht.",   // Mind Reading
+  "A noxious drink, parasites, touching the target's temples": "Ein abscheuliches Getränk, Parasiten, Berührung der Schläfen des Ziels.",   // Mind Wipe
+  "Touching the object, glowing hands": "Gegenstand berühren, leuchtende Hände",   // Object Reading
+  "A mystical glow, hardened skin, ethereal armor, a mass of nanites": "Ein mystisches Leuchten, gehärtete Haut, ätherische Rüstung, eine Masse aus Naniten.",   // Protection
+  "Glowing eyes, trance-like state, a swinging pocket watch, voodoo dolls.": "Leuchtende Augen, tranceartiger Zustand, eine baumelnde Taschenuhr, Voodoo-Puppen.",   // Puppet
+  "Prayer, tonics": "Gebete, Tonikum",   // Relief
+  "Elaborate ceremonies, rare plants, magical amulets, divine intervention": "Komplexe Zeremonien, seltene Pflanzen, magische Amulette, göttliche Intervention.",   // Resurrection
+  "\"Morphing\", talismans, tattoos": "\"Morphen\", Talismane, Tätowierungen.",   // Shape Change
+  "Slowing time, blurred motion, a slippery patch of oil or ice": "Verlangsamte Zeit, verschwommene Bewegungen, ein rutschiger Fleck Öl oder Eis.",   // Sloth/Speed
+  "A lullaby, blowing powder or sand at targets": "Ein Wiegenlied, Pulver oder Sand auf die Ziele pusten.",   // Slumber
+  "A colored glow, runes, sigils, crackling energy, barbs grow from the blade": "Ein farbiges Leuchten, Runen, knisternde Energie, Stacheln (die aus der Klinge wachsen).",   // Smite
+  "Magical effects, a brief ripple in the air, a bell or chime that starts or stops ringing": "Magische Effekte, ein kurzes Kräuseln in der Luft, eine Glocke oder ein Klingen, das beginnt oder aufhört.",   // Sound/Silence
+  "Words, pictures, hand motions": "Worte, Bilder, Handbewegungen.",   // Speak Language
+  "Bolts of energy, stun bombs, sonic booms, burst of blinding light": "Energiegeschosse, Betäubungs­bomben, Überschallknall, blendendes Licht.",   // Stun
+  "Clay figure that grows into a servant, a tattoo that comes to life.": "Lehmfigur, die zu einem Diener heranwächst, eine Tätowierung, die zum Leben erwacht.",   // Summon Ally
+  "A wave of the hand, magic wand, steely gaze": "Ein Wedeln mit der Hand, Zauberstab, stählerner Blick.",   // Telekinesis
+  "A cloud of smoke, \"phasing\" out, change into a bolt of lightning": "Eine Wolke aus Rauch; „Ausblenden“; Verwandlung in einen Blitz.",   // Teleport
+  "Spider-like visage, prickly hairs on hands and feet": "Spinnenartiges Aussehen, stachelige Haare an Händen und Füßen.",   // Wall Walker
+  "Gestures, prayer, whispered words, concentration": "Gesten, Gebete, geflüsterte Worte, Konzentration.",   // Warrior's Gift
+  "Carving symbols on corpses, throwing bones, graveyards, \"leather\" books": "Symbole in eine Leiche schneiden, Knochen werfen, Friedhöfe, Bücher mit „Ledereinband“.",   // Zombie
 };
 
 const converters = {
-  // system.actions bei Rüstungen/Schilden komplett übersetzen.
-  // Babele 2.9.1 lehnt Objekt-Payloads bei statischen Pfad-Mappings ab
-  // (primitive-converter.js: Grund "structural"). Daher läuft das
-  // Aktionen-Feld jetzt über diesen Converter. Verhalten entspricht
-  // exakt dem alten statischen Mapping: kompletter Ersatz durch den
-  // deutschen Wert aus der JSON.
+  // Ausprägung einer Macht (system.trapping). Eintrags-Übersetzung hat Vorrang,
+  // sonst Nachschlagen für eingebettete Mächte ohne Eintragsdaten. Unbekanntes
+  // liefert undefined, damit Babele das Feld nicht schreibt: Item.power gilt
+  // modulübergreifend, ein zurückgegebener Originaltext überschriebe die
+  // Ausprägung fremder SWADE-Module.
+  "powerTrapping": (original, translation) => {
+    if (typeof translation === 'string' && translation) return translation;
+    if (typeof original !== 'string') return undefined;
+    return POWER_TRAPPING_MAP[original];
+  },
+
   "armorActions": (original, translation) => {
     return (translation && typeof translation === 'object') ? translation : original;
   },
@@ -184,7 +252,11 @@ const converters = {
       "Social": "Sozial",
       "Weird": "Übersinnlich",
       "Legendary": "Legendär",
-      "Edge Actions": "Vorteilsaktionen",
+      "Edge Actions": "Talent-Aktionen",
+      // Reparatur-Eintrag: Die Woerterbuecher schluesseln nach dem ENGLISCHEN
+      // Wert, deshalb erreicht die Zeile darueber Welten nicht, in denen der
+      // alte deutsche Wert schon steht. Nicht entfernen.
+      "Vorteilsaktionen": "Talent-Aktionen",
       "": ""
     };
     return map[category] ?? category;
@@ -257,10 +329,8 @@ const converters = {
     return map[category] ?? category;
   },
 
-  // Ladungs-Namen in Verbrauchsgegenständen (Munition etc.): der im Item gespeicherte
-  // Standardname "Charges" -> "Ladungen". Nur exakt "Charges" wird ersetzt, damit selbst
-  // vergebene Ladungsnamen unangetastet bleiben; alle übrigen Felder (value/max/
-  // rechargeType …) bleiben erhalten.
+  // Nur exakt "Charges" wird ersetzt, damit selbst vergebene Ladungsnamen
+  // unangetastet bleiben; alle übrigen Felder bleiben erhalten.
   "chargeNames": (charges) => {
     if (!Array.isArray(charges)) return charges;
     return charges.map((c) =>
@@ -324,7 +394,7 @@ const converters = {
       "repair":          "Reparieren",
       "research":        "Recherche",
       "riding":          "Reiten",
-      "science":         "Wissenschaft",
+      "science":         "Naturwissenschaften",
       "shooting":        "Schießen",
       "spellcasting":    "Zaubern",
       "stealth":         "Heimlichkeit",
@@ -435,7 +505,9 @@ const converters = {
       "Repair": "Reparieren",
       "Research": "Recherche",
       "Riding": "Reiten",
-      "Science": "Wissenschaft",
+      "Science": "Naturwissenschaften",
+      // Reparatur-Eintrag für Welten, in denen "Wissenschaft W8+" steht.
+      "Wissenschaft": "Naturwissenschaften",
       "Shooting": "Schießen",
       "Spellcasting": "Zaubern",
       "Stealth": "Heimlichkeit",
@@ -538,8 +610,8 @@ const converters = {
     return map[cat] ?? cat;
   },
 
-  // Reichweite bei Mächten übersetzen (system.range)
-  // "Sm"/"Smarts" → "Verstand", "x 2" → "x2" normalisieren
+  // Reichweite bei Mächten (system.range): "Sm"/"Smarts" → "Verstand",
+  // "x 2" → "x2" vereinheitlichen.
   "powerRange": (range) => {
     if (!range) return range;
     return range
@@ -577,10 +649,16 @@ const converters = {
       .replace(/\bspeed\b/g, "Beschleunigung");
   },
 
-  // Trait-Feld in Actions (system.actions.trait) übersetzen
-  // Damit der Skill-/Attribut-Lookup auf dem Charakterbogen funktioniert
-  "actionTrait": (trait) => {
-    if (!trait) return trait;
+  // system.actions.trait: der deutsche Wert muss zum Fertigkeits-/Attributnamen
+  // auf dem Charakterbogen passen, sonst findet SWADE die Probe nicht.
+  // Unbekanntes liefert `undefined` statt des Originals (siehe "actionButtons").
+  // Trägt die Eintrags-Übersetzung ein „Aktionen"-Objekt, stellt sich dieses
+  // Wörterbuch zurück: sonst belegen Typ- und Pack-Zuordnung denselben Pfad mit
+  // verschiedenen Werten und der Welt-Konverter schreibt sie abwechselnd.
+  "actionTrait": (trait, translation, _quelle, _kompendium, alle) => {
+    if (typeof translation === 'string' && translation) return translation;
+    if (alle?.Aktionen && typeof alle.Aktionen === 'object') return undefined;
+    if (typeof trait !== 'string' || !trait) return undefined;
     const map = {
       "Persuasion": "Überreden",
       "Intimidation": "Einschüchtern",
@@ -609,7 +687,9 @@ const converters = {
       "Repair": "Reparieren",
       "Research": "Recherche",
       "Riding": "Reiten",
-      "Science": "Wissenschaft",
+      "Science": "Naturwissenschaften",
+      // Reparatur-Eintrag für Welten mit dem alten Wert.
+      "Wissenschaft": "Naturwissenschaften",
       "Spellcasting": "Zaubern",
       "Survival": "Überleben",
       "Taunt": "Provozieren",
@@ -619,10 +699,19 @@ const converters = {
       "Smarts": "Verstand",
       "Spirit": "Willenskraft",
     };
-    return map[trait] ?? trait;
+    return map[trait];
   },
 
-  "actionButtons": (additional) => {
+  // GILT AUCH FÜR "actionTrait" UND "weaponNotes":
+  // Auf system.notes, system.actions.additional und system.actions.trait
+  // schreibt auch argas-swade-scifi-companion-german, dort unter anderen
+  // Feldnamen. Babele hält die Zuordnungen deshalb für eigenständig und wendet
+  // beide nacheinander auf denselben Pfad an – wer zuletzt schreibt, gewinnt.
+  // Ein Converter darf hier also NUR zurückgeben, was er wirklich übersetzt hat:
+  // bei Objekten ein Teilobjekt (Babele mischt es per mergeObject ein), sonst
+  // `undefined`. Gibt er den Originalwert zurück, überschreibt er damit die
+  // fertige Übersetzung des anderen Moduls.
+  "actionButtons": (additional, translation, _quelle, _kompendium, alle) => {
     const nameMap = ACTION_NAME_MAP;
     const traitMap = {
       "Persuasion": "Überreden",
@@ -652,7 +741,9 @@ const converters = {
       "Repair": "Reparieren",
       "Research": "Recherche",
       "Riding": "Reiten",
-      "Science": "Wissenschaft",
+      "Science": "Naturwissenschaften",
+      // Reparatur-Eintrag für Welten mit dem alten Wert.
+      "Wissenschaft": "Naturwissenschaften",
       "Spellcasting": "Zaubern",
       "Survival": "Überleben",
       "Taunt": "Provozieren",
@@ -662,17 +753,22 @@ const converters = {
       "Smarts": "Verstand",
       "Spirit": "Willenskraft",
     };
-    if (!additional || typeof additional !== 'object') return additional;
-    const result = JSON.parse(JSON.stringify(additional));
-    for (const [key, val] of Object.entries(result)) {
+    if (translation && typeof translation === 'object') return translation;
+    // Eintrag mit „Aktionen"-Objekt hat Vorrang – siehe "actionTrait".
+    if (alle?.Aktionen && typeof alle.Aktionen === 'object') return undefined;
+    if (!additional || typeof additional !== 'object' || Array.isArray(additional)) return undefined;
+    const patch = {};
+    for (const [key, val] of Object.entries(additional)) {
+      const uebersetzt = {};
       if (val?.name && nameMap[val.name]) {
-        result[key].name = nameMap[val.name];
+        uebersetzt.name = nameMap[val.name];
       }
       if (val?.override && traitMap[val.override]) {
-        result[key].override = traitMap[val.override];
+        uebersetzt.override = traitMap[val.override];
       }
+      if (Object.keys(uebersetzt).length) patch[key] = uebersetzt;
     }
-    return result;
+    return Object.keys(patch).length ? patch : undefined;
   },
 
   "sourceTranslation": (source) => {
@@ -684,8 +780,13 @@ const converters = {
     return map[source] ?? source;
   },
 
-  "weaponNotes": (notes) => {
-    if (!notes || typeof notes !== 'string') return notes;
+  // Eintrags-Übersetzung hat Vorrang; wo dieser Converter nichts ändert, gibt
+  // er `undefined` zurück statt des Originals (siehe "actionButtons").
+  "weaponNotes": (notes, translation, _quelle, _kompendium, alle) => {
+    if (typeof translation === 'string' && translation) return translation;
+    // Eintrag mit „Notizen"-Übersetzung hat Vorrang – siehe "actionTrait".
+    if (typeof alle?.Notizen === 'string' && alle.Notizen) return undefined;
+    if (!notes || typeof notes !== 'string') return undefined;
     const map = {
       "Two hands": "Zweihändig",
       "Parry +1": "Parade +1",
@@ -756,9 +857,9 @@ const converters = {
       "Uses Shooting. Range 1/2/4. Shots 3 before needing to be recharged for at least two hours. Victims must make a Vigor roll at –2 or be Stunned.": "Verwendet Schießen. FRW 1/2/4. 3 Schuss, dann muss die Waffe mindestens zwei Stunden lang aufgeladen werden. Opfer muss eine Konstitutionsprobe mit -2 ablegen, um nicht Betäubt zu werden.",
       "Use Shooting (or Fighting if engaged). No Range Penalty but max range is 2″ (about 10 feet), Shots 5, victim must make Vigor roll at –2 or be Stunned.": "Verwende Schießen (oder Kämpfen im Nahkampf). Kein Entfernungsabzug, doch maximale Reichweite ist 2“ (4 m), 5 Schuss, Opfer muss eine Konstitutionsprobe mit -2 ablegen, um nicht Betäubt zu werden.",
     };
-    // Exakter Treffer (notes in map: greift auch bei leerem Zielwert, z.B. "Used by trolls." → "")
+    // Exakter Treffer; `in` greift auch bei leerem Zielwert.
     if (notes in map) return map[notes];
-    return notes
+    const ersetzt = notes
       .replace(/\bTwo hands\b/gi, "Zweihändig")
       .replace(/\btwo hands\b/g, "Zweihändig")
       .replace(/\bParry\b/g, "Parade")
@@ -773,6 +874,7 @@ const converters = {
       .replace(/\bMBT\b/g, "MFS")
       .replace(/\bSBT\b/g, "KFS")
       .replace(/\bLBT\b/g, "GFS");
+    return ersetzt === notes ? undefined : ersetzt;
   },
 
   "weaponAmmo": (ammo) => {
@@ -1062,6 +1164,74 @@ const converters = {
       "Ancestry Skill d6 (Stealth)": "Abstammungsfertigkeit W6 (Heimlichkeit)",
       "Skill Bonus (+1)": "Fertigkeitsbonus (+1)",
       "Skill Bonus (+2)": "Fertigkeitsbonus (+2)",
+      // Fertigkeitsnamen wortgleich mit der choiceMap oben halten.
+      "Ancestry Skill Bonus (Academics)": "Fertigkeitsbonus Geisteswissenschaften (Abstammung)",
+      "Ancestry Skill Bonus (Athletics)": "Fertigkeitsbonus Athletik (Abstammung)",
+      "Ancestry Skill Bonus (Battle)": "Fertigkeitsbonus Kriegskunst (Abstammung)",
+      "Ancestry Skill Bonus (Boating)": "Fertigkeitsbonus Seefahrt (Abstammung)",
+      "Ancestry Skill Bonus (Common Knowledge)": "Fertigkeitsbonus Allgemeinwissen (Abstammung)",
+      "Ancestry Skill Bonus (Driving)": "Fertigkeitsbonus Fahren (Abstammung)",
+      "Ancestry Skill Bonus (Electronics)": "Fertigkeitsbonus Elektronik (Abstammung)",
+      "Ancestry Skill Bonus (Faith)": "Fertigkeitsbonus Glaube (Abstammung)",
+      "Ancestry Skill Bonus (Fighting)": "Fertigkeitsbonus Kämpfen (Abstammung)",
+      "Ancestry Skill Bonus (Focus)": "Fertigkeitsbonus Fokus (Abstammung)",
+      "Ancestry Skill Bonus (Gambling)": "Fertigkeitsbonus Glücksspiel (Abstammung)",
+      "Ancestry Skill Bonus (Hacking)": "Fertigkeitsbonus Hacken (Abstammung)",
+      "Ancestry Skill Bonus (Healing)": "Fertigkeitsbonus Heilen (Abstammung)",
+      "Ancestry Skill Bonus (Intimidation)": "Fertigkeitsbonus Einschüchtern (Abstammung)",
+      "Ancestry Skill Bonus (Language)": "Fertigkeitsbonus Sprache (Abstammung)",
+      "Ancestry Skill Bonus (Notice)": "Fertigkeitsbonus Wahrnehmung (Abstammung)",
+      "Ancestry Skill Bonus (Occult)": "Fertigkeitsbonus Okkultismus (Abstammung)",
+      "Ancestry Skill Bonus (Performance)": "Fertigkeitsbonus Darbietung (Abstammung)",
+      "Ancestry Skill Bonus (Persuasion)": "Fertigkeitsbonus Überreden (Abstammung)",
+      "Ancestry Skill Bonus (Piloting)": "Fertigkeitsbonus Pilot (Abstammung)",
+      "Ancestry Skill Bonus (Psionics)": "Fertigkeitsbonus Psionik (Abstammung)",
+      "Ancestry Skill Bonus (Repair)": "Fertigkeitsbonus Reparieren (Abstammung)",
+      "Ancestry Skill Bonus (Research)": "Fertigkeitsbonus Recherche (Abstammung)",
+      "Ancestry Skill Bonus (Riding)": "Fertigkeitsbonus Reiten (Abstammung)",
+      "Ancestry Skill Bonus (Science)": "Fertigkeitsbonus Naturwissenschaften (Abstammung)",
+      "Ancestry Skill Bonus (Shooting)": "Fertigkeitsbonus Schießen (Abstammung)",
+      "Ancestry Skill Bonus (Spellcasting)": "Fertigkeitsbonus Zaubern (Abstammung)",
+      "Ancestry Skill Bonus (Stealth)": "Fertigkeitsbonus Heimlichkeit (Abstammung)",
+      "Ancestry Skill Bonus (Survival)": "Fertigkeitsbonus Überleben (Abstammung)",
+      "Ancestry Skill Bonus (Taunt)": "Fertigkeitsbonus Provozieren (Abstammung)",
+      "Ancestry Skill Bonus (Thievery)": "Fertigkeitsbonus Diebeskunst (Abstammung)",
+      "Ancestry Skill Bonus (Weird Science)": "Fertigkeitsbonus Verrückte Wissenschaft (Abstammung)",
+    };
+    // Namen der verliehenen Sachen in den Auswahl-Paketen
+    // (`mutation.system.grants[].name`), wortgleich mit den übersetzten
+    // Item-Namen der Packs.
+    const grantMap = {
+      "Academics": "Geisteswissenschaften",
+      "Adaptable": "Anpassungsfähig",
+      "Battle": "Kriegskunst",
+      "Boating": "Seefahrt",
+      "Driving": "Fahren",
+      "Electronics": "Elektronik",
+      "Faith": "Glaube",
+      "Fighting": "Kämpfen",
+      "Focus": "Fokus",
+      "Gambling": "Glücksspiel",
+      "Hacking": "Hacken",
+      "Healing": "Heilen",
+      "Intimidation": "Einschüchtern",
+      "Language": "Sprache",
+      "Natural Claws": "Klauen",
+      "Natural Horns": "Hörner",
+      "Occult": "Okkultismus",
+      "Performance": "Darbietung",
+      "Piloting": "Pilot",
+      "Psionics": "Psionik",
+      "Repair": "Reparieren",
+      "Research": "Recherche",
+      "Riding": "Reiten",
+      "Science": "Naturwissenschaften",
+      "Shooting": "Schießen",
+      "Spellcasting": "Zaubern",
+      "Survival": "Überleben",
+      "Taunt": "Provozieren",
+      "Thievery": "Diebeskunst",
+      "Weird Science": "Verrückte Wissenschaft",
     };
     const renameMap = {
       "Toughness +1": "Robustheit +1",
@@ -1140,6 +1310,11 @@ const converters = {
         if (choice?.mutation && typeof choice.mutation.name === 'string' && renameMap[choice.mutation.name] != null) {
           choice.mutation.name = renameMap[choice.mutation.name];
         }
+        for (const grant of (choice?.mutation?.system?.grants || [])) {
+          if (typeof grant?.name === 'string' && grantMap[grant.name] != null) {
+            grant.name = grantMap[grant.name];
+          }
+        }
         for (const eff of (choice?.mutation?.effects || [])) {
           const en = typeof eff?.name === 'string' ? eff.name : null;
           if (en && descMap[en] != null) {
@@ -1151,13 +1326,14 @@ const converters = {
         }
       }
     }
-    return result;
+    // Nichts übersetzt → `undefined` statt einer Vollkopie, sonst überschreibt
+    // diese Zuordnung ein anderes Modul, das denselben Array-Pfad belegt.
+    return JSON.stringify(result) === JSON.stringify(original) ? undefined : result;
   }
 };
 
-// Core-Skills-Kompendium auf Premium-Modul umstellen
-// Damit neue Charaktere die übersetzten Fertigkeiten aus dem
-// swade-core-rules Kompendium erhalten (mit dt. Name + Beschreibung).
+// Core-Skills-Kompendium auf das Premium-Modul umstellen, damit neue Charaktere
+// die übersetzten Fertigkeiten erhalten.
 Hooks.once('ready', () => {
   if (!argaActive()) return;
   const current = game.settings.get('swade', 'coreSkillsCompendium');
@@ -1166,14 +1342,11 @@ Hooks.once('ready', () => {
   }
 });
 
-// Auto-erzeugte Kartenstapel des Systems eindeutschen (DE <-> EN).
-// "swade" legt beim Welt-Setup zwei Stapel an (Settings-IDs swade.actionDeck,
-// swade.actionDeckDiscardPile). Sie stecken in keinem Kompendium und der
-// Ablagestapel-Name ist hart codiert (kein i18n) -> Babele erreicht sie nicht.
-// Umbenennung daher nach dem System-Setup (Hook "swadeReady") direkt ueber die
-// Settings-IDs. Beidseitig (argaActive -> deutsch, sonst englisch); der
-// Sprachumschalter laedt neu, "swadeReady" feuert erneut. Nur GM, und nur wenn der
-// Stapel exakt den anderen bekannten Namen traegt -> eigener Name bleibt unberuehrt.
+// Die beim Welt-Setup erzeugten Kartenstapel stecken in keinem Kompendium und
+// tragen hart codierte Namen - Babele erreicht sie nicht. Umbenennung deshalb
+// nach dem System-Setup ueber die Settings-IDs, beidseitig DE/EN. Nur GM, und
+// nur wenn der Stapel exakt den anderen bekannten Namen traegt: ein selbst
+// vergebener Name bleibt unberuehrt.
 Hooks.once('swadeReady', async () => {
   if (!game.user?.isGM) return;
   const wantGerman = argaActive();
@@ -1197,7 +1370,7 @@ Hooks.once('swadeReady', async () => {
   }
 });
 
-// Harte Voraussetzung: Fehlt das (kostenpflichtige) Originalmodul, dauerhaft warnen.
+// Fehlt das Originalmodul, dauerhaft warnen.
 Hooks.once('ready', () => {
   if (argaModuleDisabled()) return;
   if (!coreRulesActive()) {
@@ -1211,24 +1384,20 @@ Hooks.once('babele.init', (babele) => {
   if (argaModuleDisabled() || !coreRulesActive()) return;
   babele.registerConverters(converters);
 
-  // ActiveEffect.changes: Standard-"structured"-Converter durch einfaches
-  // Pfad-Mapping ersetzen. Der structured-Converter baut aus changes ein nach den
-  // change-keys benanntes Objekt; bei präfix-kollidierenden Keys (z.B. "system.pace"
-  // UND "system.pace.running.die") scheitert das mergeObject ("Cannot create property
-  // 'running' on number '-1'") → Babele bricht die Übersetzung des Dokuments ab
-  // (Handicaps Fettleibig/Alt/Langsam). changes sind reine Mechanik, nichts Übersetzbares.
+  // ActiveEffect.changes: Standard-"structured"-Converter durch ein einfaches
+  // Pfad-Mapping ersetzen. Der structured-Converter benennt sein Objekt nach den
+  // change-keys; kollidieren deren Präfixe (etwa "system.pace" und
+  // "system.pace.running.die"), scheitert mergeObject und Babele bricht die
+  // Übersetzung des ganzen Dokuments ab. changes sind reine Mechanik.
   babele.registerMapping({
     ActiveEffect: {
       changes: 'changes',
     },
   });
 
-  // Eingebettete Waffen in Actor-Packs (Fahrzeuge, Bestiarium):
-  // Default-Item-Mapping zeigt description auf "system.description.value",
-  // SWADE speichert sie aber als String unter "system.description".
-  // "notes" fehlt im Default ganz → hier mit weaponNotes-Converter ergänzt.
-  // type-scoped ("Item.weapon"): greift nur bei Waffen, andere Item-Typen
-  // bleiben unberührt.
+  // Babeles Standard-Zuordnung zeigt description auf "system.description.value",
+  // SWADE speichert sie aber als String unter "system.description"; "notes" fehlt
+  // im Standard ganz. Nur für Waffen ("Item.weapon").
   babele.registerMapping({
     'Item.weapon': {
       description: 'system.description',
@@ -1238,14 +1407,18 @@ Hooks.once('babele.init', (babele) => {
     },
   });
 
-  // Weitere eingebettete Item-Typen in Actor-Packs (Bestiarium): description als
-  // String unter system.description (nicht .value). action/edge/power haben
-  // zusätzlich Zusatz-Aktionen; armor kann eine Notiz tragen.
+  // Weitere Item-Typen mit description als String unter system.description
+  // (nicht .value); action/edge/power/gear/shield haben Zusatz-Aktionen.
   babele.registerMapping({
     'Item.skill':     { description: 'system.description' },
     'Item.ability':   { description: 'system.description' },
     'Item.gear':      { description: 'system.description' },
     'Item.hindrance': { description: 'system.description' },
+    // Nur actions – ob die Beschreibung wie bei armor auf system.description
+    // umzuleiten ist, ist ungeprüft und bleibt bewusst unangetastet.
+    'Item.shield': {
+      actions: { path: 'system.actions.additional', converter: 'actionButtons' },
+    },
     'Item.armor': {
       description: 'system.description',
       notes: { path: 'system.notes', converter: 'weaponNotes' },
@@ -1261,13 +1434,14 @@ Hooks.once('babele.init', (babele) => {
     'Item.power': {
       description: 'system.description',
       actions: { path: 'system.actions.additional', converter: 'actionButtons' },
+      // Feldname wie in swade-powers.json, damit vorhandene Eintrags-
+      // Übersetzungen weiter greifen.
+      'Ausprägung': { path: 'system.trapping', converter: 'powerTrapping' },
     },
   });
 
-  // Verbrauchsgegenstände (Munition etc.): wie alle physischen SWADE-Items liegt die
-  // Beschreibung als String unter system.description (nicht .value – das ist der falsche
-  // Babele-Default, dem consumable bisher mangels Override folgte). Zusätzlich die
-  // gespeicherten Ladungsnamen via chargeNames-Converter ("Charges" -> "Ladungen").
+  // Verbrauchsgegenstände: Beschreibung als String unter system.description,
+  // dazu die gespeicherten Ladungsnamen über den chargeNames-Converter.
   babele.registerMapping({
     'Item.consumable': {
       description: 'system.description',
@@ -1282,8 +1456,7 @@ Hooks.once('babele.init', (babele) => {
   });
 });
 
-// ActiveEffect-Übersetzungen (Babele kann diese nicht nativ übersetzen).
-// Neue Einträge einfach in der Map ergänzen: "Englischer Name": "Deutscher Name",
+// ActiveEffect-Übersetzungen; Babele erreicht diese Namen nicht.
 const effectTranslations = {
   "Alertness": "Aufmerksamkeit",
   "Ambidextrous": "Beidhändig",
@@ -1334,12 +1507,12 @@ const effectTranslations = {
   "Tough as Nails": "Zäh wie Leder",
   "Tougher than Nails": "Zäher als Leder",
   "Use Chi": "Chi",
-  "Very Attractive": "Sehr attraktiv",
+  "Very Attractive": "Sehr Attraktiv",
   "Weapon Master": "Waffenmeister",
   "Woodsman": "Naturbursche",
   "Work the Crowd": "Echte Rampensau",
-  "Bad Eyes (Minor)": "Schlechte Augen (Leicht)",
-  "Bad Eyes (Major)": "Schlechte Augen (Schwer)",
+  "Bad Eyes (Minor)": "Schlechte Augen (leicht)",
+  "Bad Eyes (Major)": "Schlechte Augen (schwer)",
   "Bad Luck": "Pech",
   "Can't Swim": "Nichtschwimmer",
   "Clueless": "Verpeilt",
@@ -1350,17 +1523,17 @@ const effectTranslations = {
   "Mild Mannered": "Sanftmütig",
   "Obese": "Fettleibig",
   "Outsider": "Außenseiter",
-  "Phobia (Minor)": "Phobie (Leicht)",
-  "Phobia (Major)": "Phobie (Schwer)",
-  "Slow (Minor)": "Langsam (Leicht)",
-  "Slow (Major)": "Langsam (Schwer)",
+  "Phobia (Minor)": "Phobie (leicht)",
+  "Phobia (Major)": "Phobie (schwer)",
+  "Slow (Minor)": "Langsam (leicht)",
+  "Slow (Major)": "Langsam (schwer)",
   "Small": "Klein",
-  "Thin Skinned (Minor)": "Dünnhäutig (Leicht)",
-  "Thin Skinned (Major)": "Dünnhäutig (Schwer)",
+  "Thin Skinned (Minor)": "Dünnhäutig (leicht)",
+  "Thin Skinned (Major)": "Dünnhäutig (schwer)",
   "Timid": "Feige",
   "Tongue Tied": "Schwerzüngig",
-  "Ugly (Minor)": "Hässlich (Leicht)",
-  "Ugly (Major)": "Hässlich (Schwer)",
+  "Ugly (Minor)": "Hässlich (leicht)",
+  "Ugly (Major)": "Hässlich (schwer)",
   "Very Young": "Sehr jung",
   "Young": "Jung",
   "Agile": "Geschickt",
@@ -1394,26 +1567,42 @@ const effectTranslations = {
   "Rending": "Zerfleischt",
 };
 
-// Sortiert nach Länge (längste zuerst), damit z.B.
-// "Very Resilient" vor "Resilient" ersetzt wird.
+// Längste zuerst, damit "Very Resilient" vor "Resilient" ersetzt wird.
 const sortedEffectKeys = Object.keys(effectTranslations)
   .sort((a, b) => b.length - a.length);
 
-function translateEffectNames(htmlEl) {
+// Im Fließtext nur an Wortgrenzen ersetzen, sonst wird "Tough" mitten in
+// "Toughness" getroffen.
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const effectNamePatterns = sortedEffectKeys.map((en) => ({
+  de: effectTranslations[en],
+  regex: new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(en)}(?![\\p{L}\\p{N}])`, 'gu'),
+}));
+
+// Standard: Ein Textknoten wird nur ersetzt, wenn sein Inhalt EXAKT ein
+// Tabellenname ist – zusammengesetzte Namen fremder Module blieben sonst halb
+// übersetzt. imFliesstext=true (Chat): Ersatz an Wortgrenzen mitten im Satz.
+function translateEffectNames(htmlEl, { imFliesstext = false } = {}) {
   if (!htmlEl) return;
   const walker = document.createTreeWalker(htmlEl, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    for (const en of sortedEffectKeys) {
-      if (node.textContent.includes(en)) {
-        node.textContent = node.textContent.replace(en, effectTranslations[en]);
+    if (imFliesstext) {
+      for (const p of effectNamePatterns) {
+        const neu = node.textContent.replace(p.regex, p.de);
+        if (neu !== node.textContent) node.textContent = neu;
       }
+    } else {
+      const roh = node.textContent;
+      const kern = roh.trim();
+      const de = kern ? effectTranslations[kern] : undefined;
+      if (de) node.textContent = roh.replace(kern, de);
     }
   }
 }
 
-// @UUID-Links in Effekt-Beschreibungen anreichern, sonst stehen sie als Rohtext da.
-// (Foundry v13/v14: TextEditor liegt unter foundry.applications.ux; Global ist deprecated.)
+// @UUID-Links anreichern, sonst stehen sie als Rohtext da. TextEditor liegt seit
+// v13 unter foundry.applications.ux.
 function applyEffectDescription(descDiv, descHtml) {
   if (!descDiv || descDiv.dataset.translated) return;
   descDiv.dataset.translated = 'true';
@@ -1428,6 +1617,22 @@ function applyEffectDescription(descDiv, descHtml) {
     });
 }
 
+// Nur SWADE-eigene Inhalte anfassen, sonst würden Teiltreffer wie "Quick" auch
+// in fremden Fenstern ersetzt. Body und html sind ausgenommen, weil der <body>
+// in einer SWADE-Welt selbst die Klasse "system-swade" trägt – closest() würde
+// sonst bei jedem Knoten dort anschlagen und der Schutz liefe ins Leere.
+function applyEffectNamesScoped(root, optionen = {}) {
+  if (!root) return;
+  const swadeSel = '[class*="swade"]:not(body):not(html), [data-effect-id]';
+  if (root.closest?.(swadeSel)) {
+    translateEffectNames(root, optionen);
+  } else {
+    for (const sub of root.querySelectorAll?.(swadeSel) ?? []) {
+      translateEffectNames(sub, optionen);
+    }
+  }
+}
+
 function translateEffectDescriptions(htmlEl) {
   if (!htmlEl) return;
   const detailsList = htmlEl.querySelectorAll?.('details[data-effect-id]') ?? [];
@@ -1439,15 +1644,15 @@ function translateEffectDescriptions(htmlEl) {
   }
 }
 
-for (const hook of ['renderActorSheet', 'renderItemSheet', 'renderChatMessage']) {
-  Hooks.on(hook, (app, html) => {
-    if (!argaActive()) return;
-    if (!sortedEffectKeys.length) return;
-    const htmlEl = html instanceof jQuery ? html[0] : html;
-    translateEffectNames(htmlEl);
-    translateEffectDescriptions(htmlEl);
-  });
-}
+// Der MutationObserver weiter unten startet erst bei 'ready', das Chat-Fenster
+// entsteht aber davor – die beim Weltstart schon vorhandenen Nachrichten
+// erreicht nur dieser Hook.
+Hooks.on('renderChatMessageHTML', (message, html) => {
+  if (!argaActive()) return;
+  if (!sortedEffectKeys.length) return;
+  applyEffectNamesScoped(html, { imFliesstext: true });
+  translateEffectDescriptions(html);
+});
 
 Hooks.on('renderDocumentSheetV2', (app, html) => {
   if (!argaActive()) return;
@@ -1479,8 +1684,8 @@ Hooks.on('renderDocumentSheetV2', (app, html) => {
     }
   }
 
-  // 2) Label "Fertigkeitsname" → "Alternative Fertigkeit"
-  //    (Falsches Label in der SWADE-System de.json für "Alternative Skill")
+  // 2) Label "Fertigkeitsname" → "Alternative Fertigkeit" (die de.json des
+  //    SWADE-Systems übersetzt "Alternative Skill" falsch)
   const altInput = root.querySelector('input[name="system.driver.skillAlternative"]');
   if (altInput) {
     const label = altInput.closest('.form-group')?.querySelector('label');
@@ -1732,8 +1937,8 @@ const ambiguousEffectIdNames = {
   "fOCC3PU2YmRCtLXh": ["Menacing", "Mentalist"],
 };
 
-// Abstammungsgewährte Effekte, die den abstammungsspezifischen Item-Text spiegeln sollen statt des
-// generischen Texts (geteilte Handicap-IDs + Panzerung-Abstammung-IDs).
+// Diese Effekte zeigen den abstammungsspezifischen Item-Text statt des
+// generischen (geteilte Handicap-IDs, Panzerung-Abstammung).
 const ANCESTRY_GRANT_EFFECT_IDS = new Set([
   "qco7WaIGiyhFSZlM",
   "fUoz3zZ3fcf4Ozjb",
@@ -1806,7 +2011,8 @@ Hooks.once('ready', () => {
           const descDiv = details.querySelector('div.description');
           applyEffectDescription(descDiv, descHtml);
         }
-        translateEffectNames(node);
+        // Nur innerhalb SWADE-eigener Inhalte ersetzen.
+        applyEffectNamesScoped(node);
       }
     }
   });
@@ -1883,15 +2089,12 @@ Hooks.once('ready', () => {
   observer.observe(document.body, { childList: true, subtree: true });
 });
 
-// Anzeige-Patch fuer system-injizierte Activity-Aktionen (Frenzy, Improved
-// Frenzy, Wild Attack ...). Hat der Charakter ein passendes Talent, legt das
-// SWADE-System dessen Aktion auf JEDE Waffe und beschriftet den Button fest als
-// `<engl. Aktionsname> (<Quell-Item-Name>)`, z.B. "Frenzy (Schneller Angriff)".
-// Ersetzt wird NUR der sichtbare Text durch das deutsche ACTION_NAME_MAP; das
-// funktionale data-action ("<swid>-<key>", z.B. "frenzy-frenzyAttack") und alle
-// Aktionsdaten bleiben unangetastet -> Wurf/Makro laufen unveraendert weiter.
-// Erkennung sicher ueber den Bindestrich im data-action: injizierte Schluessel
-// sind immer "<swid>-<key>"; normale Aktions-Keys haben nie einen Bindestrich.
+// Hat ein Charakter ein Talent wie Frenzy, legt das SWADE-System dessen Aktion
+// auf JEDE Waffe und beschriftet den Knopf fest als
+// "<engl. Aktionsname> (<Quell-Item-Name>)". Ersetzt wird nur der sichtbare
+// Text; data-action und die Aktionsdaten bleiben unangetastet, damit Wurf und
+// Makro weiterlaufen. Erkennung ueber den Bindestrich im data-action:
+// eingefuegte Schluessel heissen "<swid>-<key>", normale nie.
 const ACTIVITY_DATA_ACTION_SKIP = new Set(['arcane-device', 'pp-adjust', 'arcane-device-pp-adjust']);
 
 function argaFixActivityButtons(root) {
@@ -1932,8 +2135,8 @@ Hooks.once('ready', () => {
   observer.observe(document.body, { childList: true, subtree: true });
 });
 
-// Das swade-core-rules Modul nutzt kein i18n für Makro-Dialoge.
-// Die Übersetzung erfolgt daher per DOM-Hooks, preCreate-Hooks und MutationObserver.
+// swade-core-rules nutzt für seine Makro-Dialoge kein i18n; die Übersetzung
+// läuft deshalb über DOM-Hooks, preCreate-Hooks und einen MutationObserver.
 
 Hooks.once('ready', () => {
   if (!argaActive()) return;
@@ -2115,19 +2318,15 @@ const macroDialogTranslations = new Map([
   ["Failed to request GM to apply the Tactician card.",
                                      "Anfrage an den Spielleiter zum Zuweisen der Taktiker-Karte fehlgeschlagen."],
 
-  // Akteur-Item-Abgleich („Alle Akteure aktualisieren"): Filter-Labels.
-  // Der DOM-Text lautet gemischt "Search"/"Modules"; die Großschreibung macht NUR
-  // CSS – daher matchen die weiter oben stehenden Großbuchstaben-Schlüssel
-  // "SEARCH"/"MODULES" nie. Diese gemischt-Schreibung ist der korrekte Schlüssel.
-  // ("Compendium Filters", "All Modules" und der Platzhalter sind bereits oben gemappt.)
+  // Die Großschreibung im Dialog macht nur CSS – im DOM steht "Search"/"Modules".
+  // Die Schlüssel in Großbuchstaben weiter oben greifen deshalb nie.
   ["Search",                         "Suche"],
   ["Modules",                        "Module"],
   ["Confirm Actor Item Patch",       "Item-Abgleich bestätigen"],
   ["Items with a compendium source link are matched first. Name matching is only used as a fallback.",
                                      "Items mit Kompendium-Quellverweis werden zuerst zugeordnet; der Namensabgleich dient nur als Rückfalloption."],
-  // Geteilter Satz: durch <strong>Zahlen</strong> in Fragmente zerlegt – Werte mit
-  // Leerzeichen, damit der zusammengesetzte Satz korrekt lautet:
-  // "Items im Besitz von <N> Akteur(en) anhand von <M> Kompendium-Pack(s) abgleichen?"
+  // Satz, den <strong>-Zahlen in Fragmente zerlegen; die Leerzeichen in den
+  // Werten sind nötig, damit er zusammengesetzt richtig lautet.
   ["Patch owned items for",          "Items im Besitz von "],
   ["actor(s) using",                 " Akteur(en) anhand von "],
   ["compendium pack(s)?",            " Kompendium-Pack(s) abgleichen?"],
@@ -2135,6 +2334,9 @@ const macroDialogTranslations = new Map([
 
 const patcherTextEN = "Select actors whose items to patch by selecting the actors themselves or the folder that contains them. Then select the compendiums to use for patching their owned items.";
 const patcherTextDE = "Wähle Akteure (einzeln oder per Ordner), deren Items auf den neuesten Kompendium-Stand gebracht werden sollen. Dann wähle die Kompendien aus, die zum Aktualisieren verwendet werden sollen.\nNach dem Bestätigen werden anhand der Item-IDs alle Namen, Beschreibungen, Effekte, Aktionen etc. auf Grundlage der ausgewählten Kompendien aktualisiert.";
+
+// Kartenwerte des SWADE-Aktionsdecks, soweit sie nicht als Zahl stehen bleiben.
+const cardValueNamesDE = { 11: 'Bube', 12: 'Dame', 13: 'König', 14: 'Ass' };
 
 const dynamicDialogPatterns = [
   { regex: /^Boost\/Lower (.+) Trait$/,
@@ -2144,6 +2346,12 @@ const dynamicDialogPatterns = [
   // Tactician-Dialog: "Card 1", "Card 2:" usw. (Nummer variabel)
   { regex: /^Card (\d+):$/, replace: (m) => `Karte ${m[1]}:` },
   { regex: /^Card (\d+)$/,  replace: (m) => `Karte ${m[1]}` },
+  // Kartenname: swade-core-rules setzt ihn als "<Wert> of <Farbe>" zusammen –
+  // die Farbe kommt aus der Sprachdatei, das "of" steht englisch im Programmtext.
+  // Deutsch: Farbe zuerst, Bildkarten ausgeschrieben. Der Name steht an zwei
+  // Stellen desselben Fensters, deshalb Ersatz innerhalb des umgebenden Textes.
+  { regex: /^(.*?)(\d{1,2}) of (Pik|Herz|Karo|Kreuz)(.*)$/,
+    replace: (m) => `${m[1]}${m[3]} ${cardValueNamesDE[Number(m[2])] ?? m[2]}${m[4]}` },
 ];
 
 function translateMacroText(text) {
@@ -2228,10 +2436,9 @@ for (const hook of ['renderDialogV2', 'renderDialog']) {
     if (!argaActive()) return;
     const el = html instanceof HTMLElement ? html : html[0] || html;
     translateMacroDOM(el);
-    // Der deutsche Text ist länger als das englische Original; dadurch werden einige
-    // Makro-Dialoge höher und der Ausführen-Button rutscht aus dem Sichtbereich.
-    // Betroffene Dialoge breiter ziehen (Text braucht weniger Zeilen) und die Höhe
-    // neu auf "auto" berechnen lassen, damit die Buttons wieder sichtbar werden.
+    // Der deutsche Text ist länger; die Dialoge werden dadurch höher und der
+    // Ausführen-Knopf rutscht aus dem Bild. Breiter ziehen und die Höhe neu
+    // berechnen lassen.
     try {
       if (typeof app?.setPosition !== 'function') return;
       const root = (app.element instanceof HTMLElement) ? app.element : el;
@@ -2245,12 +2452,9 @@ for (const hook of ['renderDialogV2', 'renderDialog']) {
   });
 }
 
-// Höhenbegrenzung + Scroll für SWADE-Makro-Dialoge: Bei viel Inhalt (z.B. viele
-// ausgewählte Akteure) oder längerem deutschen Text wuchsen die Dialoge über den
-// Bildschirmrand hinaus, sodass der Ausführen-Button verschwand. Die Dialoghöhe wird
-// jetzt aufs Sichtfenster gedeckelt; nur der Inhalt (.dialog-content) scrollt, während
-// die Button-Leiste (.form-footer) immer sichtbar unten fixiert bleibt.
-// DialogV2-Struktur: .window-content > form.dialog-form > (.dialog-content + footer.form-footer)
+// Makro-Dialoge aufs Sichtfenster deckeln: nur .dialog-content scrollt, die
+// Knopfleiste .form-footer bleibt unten sichtbar. DialogV2-Aufbau:
+// .window-content > form.dialog-form > (.dialog-content + footer.form-footer)
 Hooks.once('ready', () => {
   if (!argaActive()) return;
   if (document.getElementById('arga-macro-dialog-scroll')) return;
@@ -2336,9 +2540,8 @@ Hooks.once('ready', () => {
   };
 });
 
-// Babele übersetzt Item-Name/Beschreibung, aber NICHT die ActiveEffects.
-// Dieser Hook fängt die Item-Erstellung auf Akteuren ab und übersetzt
-// Effekt-Namen + Beschreibungen, damit sie auf Deutsch gespeichert werden.
+// Babele übersetzt Name und Beschreibung eines Items, nicht aber seine
+// ActiveEffects. Dieser Hook übersetzt sie beim Anlegen auf einem Akteur mit.
 Hooks.on('preCreateItem', (item, data, options, userId) => {
   if (!argaActive()) return;
 
@@ -2422,7 +2625,7 @@ const macroEffectNameMap = new Map([
   ["Perished",           "Gestorben"],
   ["Bleeding Out",       "Verblutend"],
   ["Rending",            "Zerfleischt"],
-  // Abstammung-choiceSet-Effekte (Fallback, falls der Converter den erzeugten Effekt nicht erreicht)
+  // Rückfall, falls der Converter den erzeugten Effekt nicht erreicht
   ["Armor 1 (Ancestry)", "Panzerung 1 (Abstammung)"],
   ["Armor 2 (Ancestry)", "Panzerung 2 (Abstammung)"],
   ["Armor 3 (Ancestry)", "Panzerung 3 (Abstammung)"],
@@ -2454,8 +2657,8 @@ const macroEffectNamePatterns = [
   { regex: /^Lower (.+)$/, replace: (m) => `Eigenschaft senken: ${m[1]}` },
 ];
 
-// Panzerungs-Effekte (Abstammung): den generischen armorDesc NICHT setzen, wenn der Effekt
-// bereits eine Beschreibung trägt (abstammungsspezifischer Text aus preCreateItem).
+// Hier den generischen armorDesc NICHT setzen, wenn der Effekt bereits eine
+// abstammungsspezifische Beschreibung trägt.
 const ANCESTRY_ARMOR_EFFECT_NAMES = new Set([
   "Armor 1 (Ancestry)",
   "Armor 2 (Ancestry)",
@@ -2494,8 +2697,8 @@ Hooks.on('preCreateActiveEffect', (effect) => {
 });
 
 const macroChatPatterns = [
-  // Tactician-Talent: Chat-Nachrichten (HTML). Button-Klasse + data-payload bleiben
-  // UNVERÄNDERT, damit "Karte zuweisen" funktional bleibt – nur sichtbarer Text wird übersetzt.
+  // Nur sichtbarer Text; Knopf-Klasse und data-payload bleiben unverändert,
+  // sonst funktioniert "Karte zuweisen" nicht mehr.
   { regex: /^<p><strong>Tactician<\/strong> — (.+?) discards (.+?)\.<\/p>$/,
     replace: (m) => `<p><strong>Taktiker</strong> — ${m[1]} legt ${m[2]} ab.</p>` },
   { regex: /^<p><strong>Tactician Offer<\/strong> — (.+?) offers (.+?) to (.+?)\.<\/p>\n<p><em>GM:<\/em> click <strong>Apply Card<\/strong> to assign this card to (.+?)\.<\/p>\n<button class="swade-tactician-apply" data-payload="([^"]*)">Apply Card \(GM\)<\/button>$/,
@@ -2546,8 +2749,7 @@ Hooks.on('preCreateChatMessage', (msg) => {
   }
 });
 
-// --- "Rounds Verbleibend" → "Runden verbleibend" Fix ---
-// Das SWADE-System mischt englische und deutsche Begriffe bei der Effektdauer.
+// Das SWADE-System mischt bei der Effektdauer englische und deutsche Begriffe.
 Hooks.once('ready', () => {
   if (!argaActive()) return;
 
@@ -2715,10 +2917,8 @@ Hooks.on('renderApplicationV2', (app, element) => {
   }
 });
 
-// RollTable-Titel (<h1> im sheet-header) werden in einer Versalien-Schrift
-// ohne ß-Glyph gerendert → ß im ANGEZEIGTEN Titel durch ss ersetzen.
-// Anzeige-only: der gespeicherte Tabellenname bleibt unverändert (z. B.
-// "Außer Kontrolle"), die Schrift rendert "ss" als Versal-SS.
+// RollTable-Titel werden in einer Versalien-Schrift ohne ß-Glyphe gesetzt.
+// Nur die Anzeige wird auf "ss" geändert, der gespeicherte Name bleibt.
 Hooks.on('renderApplicationV2', (app, element) => {
   if (!argaActive()) return;
   if (((app?.document ?? app?.object)?.documentName) !== 'RollTable') return;
@@ -2733,12 +2933,10 @@ Hooks.on('renderApplicationV2', (app, element) => {
   }
 });
 
-// SWADE "Inhalt"-Übersicht (CompendiumTOC): das systemeigene Such-Widget filtert
-// gegen die englischen Originalnamen → "Regeln" findet nichts, "rules" schon.
-// Native Suche kappen (Klon entfernt direkte Listener, stopPropagation die
-// delegierten) und durch einen Filter ersetzen, der die li.page-Einträge nach
-// sichtbarem a.name-Text (deutsch) ein-/ausblendet. Foundrys normale Seitenliste
-// ("Seiten suchen") ist nicht betroffen.
+// Das Suchfeld der SWADE-Inhaltsübersicht filtert gegen die englischen
+// Originalnamen – "Regeln" findet nichts, "rules" schon. Die native Suche wird
+// gekappt (Klon entfernt direkte Listener, stopPropagation die delegierten) und
+// durch einen Filter über den sichtbaren deutschen Text ersetzt.
 
 function argaTocNormalize(s) {
   return (s ?? '')
@@ -2757,9 +2955,8 @@ Hooks.on('renderCompendiumTOC', (app, html) => {
              : null;
   if (!root) return;
 
-  // Nur die seitenbasierte Regel-Übersicht (li.page) anfassen. Andere über
-  // CompendiumTOC geöffnete Kompendien haben diese Struktur nicht → deren
-  // native Suche unberührt lassen (sonst würde sie hier mit gekappt).
+  // Nur die seitenbasierte Regel-Übersicht; andere Kompendien haben diese
+  // Struktur nicht und behalten ihre native Suche.
   if (!root.querySelector('li.page')) return;
 
   const input = root.querySelector('input[type="search"][name="search"]');
@@ -2770,8 +2967,7 @@ Hooks.on('renderCompendiumTOC', (app, html) => {
   fresh.placeholder = 'Suchen';
   input.replaceWith(fresh);
 
-  // Modus-Umschalter (Name/Volltext) ist mit dem Ersatz-Filter wirkungslos
-  // → ausblenden, damit er nicht den deutschen Filter überschreibt.
+  // Der Modus-Umschalter würde den Ersatz-Filter überschreiben.
   root.querySelector('.toggle-search-mode')?.style.setProperty('display', 'none');
 
   const runFilter = () => {
@@ -2792,12 +2988,8 @@ Hooks.on('renderCompendiumTOC', (app, html) => {
   runFilter();
 });
 
-// CompendiumTOC-Suche, Variante li.toc-entry (Item-/Akteur-Kompendien).
-// Schwester des li.page-Blocks oben: SWADE öffnet auch normale Kompendien
-// (Talente, Gegner, ...) als CompendiumTOC, deren native Suche gegen die
-// englischen Originalnamen filtert → deutsche Begriffe finden nichts. Gleiches
-// Muster (Suche kappen + eigener Filter; argaTocNormalize stammt von dort).
-// Eigenständig – löschbar, falls System/Babele später selbst auf Deutsch filtert.
+// Dasselbe für Item- und Akteur-Kompendien, die SWADE ebenfalls als
+// CompendiumTOC öffnet (Variante li.toc-entry statt li.page).
 Hooks.on('renderCompendiumTOC', (app, html) => {
   if (!argaActive()) return;
 
@@ -2807,8 +2999,7 @@ Hooks.on('renderCompendiumTOC', (app, html) => {
              : null;
   if (!root) return;
 
-  // Nur die toc-entry-Variante. Die seitenbasierte Regel-Übersicht (li.page)
-  // behandelt der Block oben → hier ausschließen, keine Überschneidung.
+  // Die seitenbasierte Regel-Übersicht behandelt der Block oben.
   if (root.querySelector('li.page')) return;
   if (!root.querySelector('li.toc-entry')) return;
 
@@ -2887,6 +3078,24 @@ function argaSortSwadeDirectory(root) {
   }
 }
 
+// „Regeln" immer an den Anfang, alphabetisch stuende das Pack unter „R" mitten
+// in der Liste. Nur <li>-Umordnung im Sidebar-DOM; die Banner werden danach neu
+// vergeben, damit das Motiv von oben nach unten aufgeht.
+const ARGA_RULES_PACK = 'swade-core-rules.swade-rules';
+
+function argaMoveRulesFirst(root) {
+  for (const rules of root.querySelectorAll(`li[data-pack="${ARGA_RULES_PACK}"]`)) {
+    const parent = rules.parentElement;
+    if (!parent) continue;
+    // Nur innerhalb der eigenen Gruppe, Packs anderer Module bleiben stehen.
+    const sibs = Array.from(parent.children).filter(
+      (li) => li.matches?.('li[data-pack^="swade-core-rules."], li[data-pack="argas-swade-translation-german.makros"]')
+    );
+    const first = sibs[0];
+    if (first && first !== rules) parent.insertBefore(rules, first);
+  }
+}
+
 function argaHideMacroPack(root) {
   let hide = argaModuleDisabled();
   if (!hide) {
@@ -2904,8 +3113,9 @@ Hooks.on('renderCompendiumDirectory', (app, html) => {
   if (!root) return;
   argaHideMacroPack(root);
   if (argaModuleDisabled()) return;
-  argaSortSwadeDirectory(root);
-  argaResortSwadeBanners(root);
+  argaSortSwadeDirectory(root);       // erst alphabetisch nach deutschem Namen …
+  argaMoveRulesFirst(root);           // … dann „Regeln" an den Anfang …
+  argaResortSwadeBanners(root);       // … dann die Banner auf die neuen Positionen
 });
 
 Hooks.once('i18nInit', () => {
@@ -2926,20 +3136,16 @@ async function argaRestoreWindows(list) {
       let app = null;
       if (entry.uuid) {
         const doc = await fromUuid(entry.uuid);
-        // Sicherheitsnetz: einzelne Journal-Seiten NIE öffnen (auch nicht im
-        // Bearbeiten-Modus). Genau das hat zuvor die deutsche Übersetzung in das
-        // gesperrte Basis-Kompendium zurückgeschrieben. Nur der Journal-Eintrag
-        // selbst wird wieder geöffnet (er erscheint im Nur-Lesen-Modus der Kompendie).
+        // Einzelne Journal-Seiten nie öffnen: das hat die deutsche Übersetzung
+        // schon einmal ins gesperrte Basis-Kompendium zurückgeschrieben.
         if (doc?.documentName === "JournalEntryPage") continue;
         const sheet = doc?.sheet;
         if (!sheet) continue;
         const opts = entry.pageId ? { pageId: entry.pageId } : {};
         if (sheet instanceof foundry.applications.api.ApplicationV2) {
-          // Position bereits als Render-Option uebergeben. Fenster mit eigenem
-          // mehrstufigem Render (vor allem das Journal mit Inhaltsverzeichnis)
-          // bestimmen ihre Position waehrend des Oeffnens selbst und uebernehmen
-          // eine Vorgabe nur, wenn sie schon beim Render-Aufruf vorliegt; ein rein
-          // nachtraegliches Verschieben verpufft dort.
+          // Position als Render-Option uebergeben: Fenster mit mehrstufigem
+          // Render bestimmen ihre Lage beim Oeffnen selbst, nachtraegliches
+          // Verschieben verpufft dort.
           const renderOpts = { force: true, ...opts };
           if (entry.pos && Object.keys(entry.pos).length) renderOpts.position = entry.pos;
           await sheet.render(renderOpts);
@@ -2950,10 +3156,7 @@ async function argaRestoreWindows(list) {
       } else if (entry.pack) {
         const pack = game.packs.get(entry.pack);
         if (!pack) continue;
-        // Position wie beim Journal als Render-Option uebergeben: das Kompendium-
-        // Fenster bestimmt seine Position beim Oeffnen selbst, ein rein
-        // nachtraegliches Verschieben verpufft. pack.render(force, options) reicht
-        // die options an die ApplicationV2-Compendium-App weiter.
+        // Wie beim Journal: Position als Render-Option, sonst verpufft sie.
         const packOpts = {};
         if (entry.pos && Object.keys(entry.pos).length) packOpts.position = entry.pos;
         await pack.render(true, packOpts);
@@ -3022,23 +3225,26 @@ Hooks.once('init', () => {
   argaRegisterSettings();
 });
 
-Hooks.once('ready', async () => {
+// Verhindert ein zweites Begruessungsfenster, solange eines offen ist.
+let argaWelcomeOpen = false;
+
+async function argaShowWelcomeDialog() {
+  if (argaWelcomeOpen) return;
   if (argaModuleDisabled()) return;
-  // Beim bewussten Umschalten per "Sprache umschalten"-Makro (z.B. kurz auf
-  // Englisch zum Textvergleich) das Begrüßungsfenster einmalig überspringen,
-  // sonst ploppt es bei jedem Wechsel stoerend auf.
-  try {
-    if (sessionStorage.getItem('argas-swade-translation-german.suppressWelcome') === '1') {
-      sessionStorage.removeItem('argas-swade-translation-german.suppressWelcome');
-      return;
-    }
-  } catch (e) {}
+  // Drei Voraussetzungen fuer die vollstaendige Uebersetzung.
   const isGerman = game.settings.get('core', 'language') === 'de';
-  // "Nicht mehr anzeigen" greift erst, wenn der Client auf Deutsch steht. Solange
-  // die Sprache falsch ist, erscheint das Fenster weiter (inkl. Umschalt-Knopf),
-  // damit der Hinweis nicht versehentlich dauerhaft weggeklickt wird.
+  const coreActive = game.modules.get('swade-core-rules')?.active === true;
+  let isMetric = false;
+  try { isMetric = game.settings.get('swade', 'weightUnit') === 'metric'; } catch (e) {}
+  const isGM = game.user?.isGM === true;
+
+  // "Nicht mehr anzeigen" greift nur, solange die Voraussetzungen erfuellt sind,
+  // die dieser Nutzer selbst beeinflussen kann - beim Spielleiter alle drei, bei
+  // Spielern nur die Anzeigesprache. Faellt spaeter eine weg, erscheint das
+  // Fenster trotz gesetztem Haken erneut.
+  const dismissApplies = isGM ? (coreActive && isGerman && isMetric) : isGerman;
   try {
-    if (isGerman && game.settings.get(MODULE_ID, 'welcomeDismissed')) return;
+    if (dismissApplies && game.settings.get(MODULE_ID, 'welcomeDismissed')) return;
   } catch (e) {
     return;
   }
@@ -3046,28 +3252,29 @@ Hooks.once('ready', async () => {
   const RED = '#aa0000';
   const GREEN = '#1f6b35';
 
-  // Drei Status-Checks fuer das Begruessungsfenster.
-  const coreActive = game.modules.get('swade-core-rules')?.active === true;
-  let isMetric = false;
-  try { isMetric = game.settings.get('swade', 'weightUnit') === 'metric'; } catch (e) {}
-  const isGM = game.user?.isGM === true;
-
-  // Aufzählung als 3-Spalten-Raster (Bullet | Text | Haken). checkRow liefert die
-  // drei Zellen EINER Zeile; das Raster (siehe dynamic) richtet alle Haken in einer
-  // Spalte aus, mit festem 1-cm-Abstand hinter dem längsten Text.
-  // ✓/✗ als reine Textzeichen (U+2713/U+2717) – sie haben KEINE Emoji-Variante
-  // und nehmen daher zuverlässig die per CSS gesetzte Farbe (grün/rot) an.
+  // Liefert die drei Zellen einer Zeile des Rasters (Punkt | Text | Haken).
+  // ✓/✗ bewusst als Textzeichen U+2713/U+2717: sie haben keine Emoji-Variante
+  // und nehmen deshalb die per CSS gesetzte Farbe an.
   const checkRow = (ok, text) =>
     `<span style="padding-right:0.4rem;">•</span>`
     + `<span>${text}</span>`
     + `<span style="color:${ok ? GREEN : RED};font-weight:bold;font-size:1.2em;padding-left:1cm;">${ok ? '✓' : '✗'}</span>`;
 
+  // Ein deaktiviertes Modul laesst sich zuschalten, ein fehlendes nicht.
+  const coreInstalled = !!game.modules.get('swade-core-rules');
+
   const coreHint = coreActive ? ''
-    : `<div style="color:${RED};">Das kostenpflichtige Originalmodul <strong>SWADE Core Rules</strong> ist nicht aktiv.<br>Ohne das Original findet <strong>keine Übersetzung</strong> statt – bitte aktiviere es in der Modulverwaltung (anschließend startet die Welt neu).</div>`;
+    : !coreInstalled
+      ? `<div style="color:${RED};">Das kostenpflichtige Originalmodul <strong>SWADE Core Rules</strong> ist nicht installiert.<br>Ohne das Original findet <strong>keine Übersetzung</strong> statt – bitte zuerst installieren.</div>`
+      : isGM
+        ? `<div style="color:${RED};">Das kostenpflichtige Originalmodul <strong>SWADE Core Rules</strong> ist nicht aktiv.<br>Ohne das Original findet <strong>keine Übersetzung</strong> statt (beim Zuschalten startet die Welt neu).</div>`
+        : `<div style="color:${RED};">Das Originalmodul <strong>SWADE Core Rules</strong> ist nicht aktiv – ohne das Original findet <strong>keine Übersetzung</strong> statt. Zuschalten kann es nur der Spielleiter.</div>`;
   const langHint = isGerman ? ''
     : `<div style="color:${RED};">Ohne deutsche Anzeigesprache übersetzt das Modul nicht – bitte umstellen.</div>`;
-  const metricHint = (!isMetric && !isGM)
-    ? `<div style="color:${RED};">Die Gewichtseinheit kann nur der Spielleiter umstellen.</div>` : '';
+  const metricHint = isMetric ? ''
+    : isGM
+      ? `<div style="color:${RED};">Die deutschen Regeltexte nennen <strong>Kilogramm als Gewichtseinheit</strong> – daher bitte auf metrisch umstellen. Bereits in der Welt vorhandene (Kompendiums-) Gegenstände werden automatisch umgerechnet. Wird die Gewichtseinheit später wieder auf imperial zurückgestellt, erhalten die Gegenstände ihr ursprüngliches Gewicht in Pfund zurück.</div>`
+      : `<div style="color:${RED};">Die deutschen Regeltexte nennen <strong>Kilogramm als Gewichtseinheit</strong>. Umstellen kann die Gewichtseinheit nur der Spielleiter.</div>`;
 
   const dynamic = `
       <hr style="width:100%;margin:0;">
@@ -3075,22 +3282,28 @@ Hooks.once('ready', async () => {
       <div style="display:grid;grid-template-columns:auto auto auto;align-items:center;row-gap:0.55rem;width:fit-content;align-self:center;">
         ${checkRow(coreActive, 'SWADE Core Rules geladen')}
         ${checkRow(isGerman, 'Anzeigesprache auf „Deutsch“')}
-        ${checkRow(isMetric, 'Metrische Gewichtseinheiten (optional)')}
+        ${checkRow(isMetric, 'Metrische Gewichtseinheiten (kg)')}
       </div>
       ${coreHint}
       ${langHint}
       ${metricHint}`;
 
+  // Nur der obere Bereich (arga-welcome-scroll) scrollt; Haken und Knopfleiste
+  // stehen darunter und bleiben sichtbar. Die Originalmaße am Logo sind nötig,
+  // weil das Fenster sonst vor dem Laden des Bildes gemessen wird und danach
+  // über den Bildschirmrand wächst.
   const content = `
     <div style="display:flex;flex-direction:column;gap:0.7rem;">
-      <div style="text-align:center;"><img src="${LOGO}" alt="" style="display:block;max-width:240px;height:auto;margin:0 auto;border:none;"></div>
-      <div style="text-align:center;">Danke für das Installieren von</div>
-      <div style="text-align:center;font-size:1.3em;font-weight:bold;">Arga's SWADE Translation (German)</div>
-      <div>Es handelt sich um ein inoffizielles Fan-Produkt, welches (mit vorliegender Genehmigung) das kostenpflichtige englische Originalmodul</div>
-      <div style="text-align:center;font-weight:bold;">Savage Worlds Adventure Edition Core Rules (swade-core-rules)</div>
-      <div>mittels des Moduls <strong>Babele</strong> ins Deutsche übersetzt. Die Originaldateien werden dabei nicht verändert.<br>Bitte nimm in den Spieleinstellungen <span style="color:${RED};font-weight:bold;">keine Änderungen</span> bei der Parade-Fertigkeit (Fighting) oder den Fahrzeugfertigkeiten (Boating, Driving, Piloting, Riding) vor. Die Begriffe werden im Spiel automatisch übersetzt.</div>
-      <div style="text-align:center;margin-top:0.4rem;">Viel Spaß – Arga.</div>
-      ${dynamic}
+      <div class="arga-welcome-scroll" style="display:flex;flex-direction:column;gap:0.7rem;">
+        <div style="text-align:center;"><img src="${LOGO}" alt="" width="436" height="255" style="display:block;max-width:240px;height:auto;margin:0 auto;border:none;"></div>
+        <div style="text-align:center;">Danke für das Installieren von</div>
+        <div style="text-align:center;font-size:1.3em;font-weight:bold;">Arga's SWADE Translation (German)</div>
+        <div>Es handelt sich um ein inoffizielles Fan-Produkt, welches (mit vorliegender Genehmigung) das kostenpflichtige englische Originalmodul</div>
+        <div style="text-align:center;font-weight:bold;">Savage Worlds Adventure Edition Core Rules (swade-core-rules)</div>
+        <div>mittels des Moduls <strong>Babele</strong> ins Deutsche übersetzt. Die Originaldateien werden dabei nicht verändert. Items, die bei aktivem Modul erstellt wurden, bleiben allerdings dauerhaft deutsch.<br>Bitte nimm in den Spieleinstellungen <span style="color:${RED};font-weight:bold;">keine Änderungen</span> bei der Parade-Fertigkeit (Fighting) oder den Fahrzeugfertigkeiten (Boating, Driving, Piloting, Riding) vor. Die Begriffe werden im Spiel automatisch übersetzt.</div>
+        <div style="text-align:center;margin-top:0.4rem;">Viel Spaß – Arga.</div>
+        ${dynamic}
+      </div>
       <hr style="width:100%;margin:0;">
       <label style="display:flex;align-items:center;justify-content:center;gap:0.4rem;">
         <input type="checkbox" name="dismiss"> Nicht mehr anzeigen
@@ -3098,45 +3311,51 @@ Hooks.once('ready', async () => {
     </div>
   `;
 
+  // Ein Knopf setzt alles um, was dieser Nutzer setzen darf: Anzeigesprache
+  // jeder, Gewichtseinheit und Zuschalten des Originalmoduls nur der
+  // Spielleiter. Ein nicht installiertes Originalmodul bleibt ein Hinweis.
+  const fixLang = !isGerman;
+  const fixMetric = isGM && !isMetric;
+  const fixCore = isGM && !coreActive && coreInstalled;
+
   const buttons = [];
-  if (!coreActive) {
+  if (fixLang || fixMetric || fixCore) {
     buttons.push({
-      action: 'modules',
-      label: 'Modulverwaltung öffnen',
-      callback: () => {
-        try {
-          new foundry.applications.sidebar.apps.ModuleManagement().render({ force: true });
-        } catch (e) {
-          try { game.settings.sheet.render(true); } catch (e2) {}
-        }
-      },
-    });
-  }
-  if (!isGerman) {
-    buttons.push({
-      action: 'switch',
-      label: 'Anzeigesprache auf Deutsch umstellen',
+      action: 'fulfill',
+      label: 'Voraussetzungen erfüllen',
       callback: async () => {
-        try { await game.settings.set('core', 'language', 'de'); } catch (e) {}
-        location.reload();
-      },
-    });
-  }
-  if (isGM && !isMetric) {
-    buttons.push({
-      action: 'metric',
-      label: 'Auf metrisch (kg) umstellen',
-      callback: async () => {
-        try {
-          await game.settings.set('swade', 'weightUnit', 'metric');
-          // Vorhandene Item-Gewichte direkt mit umrechnen (vor dem Neuladen abwarten).
-          const wapi = game.modules.get(MODULE_ID)?.api?.weight;
-          if (wapi?.convertAllItemWeights) await wapi.convertAllItemWeights(true);
-          ui.notifications?.info('Gewichtseinheit auf metrisch (kg) umgestellt.');
-        } catch (e) {
-          ui.notifications?.warn('Umstellen fehlgeschlagen – das kann nur der Spielleiter.');
+        let worldChanged = false;
+        if (fixCore) {
+          // Wie die Modulverwaltung: vorhandene Konfiguration kopieren und nur
+          // diesen einen Eintrag setzen.
+          try {
+            const cfg = foundry.utils.deepClone(game.settings.get('core', 'moduleConfiguration') ?? {});
+            cfg['swade-core-rules'] = true;
+            await game.settings.set('core', 'moduleConfiguration', cfg);
+            worldChanged = true;
+          } catch (e) {
+            ui.notifications?.warn('SWADE Core Rules konnte nicht zugeschaltet werden – bitte in der Modulverwaltung aktivieren.');
+          }
         }
-        // Neu laden, damit das Begrüßungsfenster für die übrigen Punkte erneut erscheint.
+        if (fixMetric) {
+          try {
+            await game.settings.set('swade', 'weightUnit', 'metric');
+            // Vor dem Neuladen abwarten. Zweites Argument: die Welt stand
+            // vorher auf imperial, Zahlen ohne Merker sind also Pfund-Werte.
+            const wapi = game.modules.get(MODULE_ID)?.api?.weight;
+            if (wapi?.convertAllItemWeights) await wapi.convertAllItemWeights(true, false);
+            worldChanged = true;
+          } catch (e) {
+            ui.notifications?.warn('Die Gewichtseinheit konnte nicht umgestellt werden – das kann nur der Spielleiter.');
+          }
+        }
+        if (fixLang) {
+          try { await game.settings.set('core', 'language', 'de'); } catch (e) {}
+        }
+        // Welt-Einstellungen wirken erst nach einem Neuladen bei allen Beteiligten.
+        if (worldChanged) {
+          try { if (game.user?.can('SETTINGS_MODIFY')) game.socket?.emit('reload'); } catch (e) {}
+        }
         location.reload();
       },
     });
@@ -3160,19 +3379,30 @@ Hooks.once('ready', async () => {
         try { game.settings.set(MODULE_ID, 'welcomeDismissed', dismiss.checked); } catch (e) {}
       });
     }
-    requestAnimationFrame(() => {
-      try {
-        const w = el.offsetWidth || 520;
-        const h = el.offsetHeight || 0;
-        app.setPosition({
-          left: Math.max(0, Math.round((window.innerWidth - w) / 2)),
-          top: Math.max(0, Math.round((window.innerHeight - h) / 2) - 80),
-        });
-      } catch (e) {}
-    });
+
+    // Hoehe, Scrollbalken und Platzierung erledigt swade-fixes.css: die Klasse
+    // zentriert ueber die eigene Groesse, ganz ohne Messung.
+    el.classList.add('arga-welcome-zentriert');
+
+    // Beim Verschieben muss die Zentrierung weichen; damit das Fenster dabei
+    // nicht springt, wird die aktuelle Lage vorher fest uebernommen.
+    const kopf = el.querySelector('.window-header');
+    if (kopf) {
+      kopf.addEventListener('pointerdown', () => {
+        if (!el.classList.contains('arga-welcome-zentriert')) return;
+        const b = el.getBoundingClientRect();
+        const links = Math.round(b.left);
+        const oben = Math.round(b.top);
+        el.classList.remove('arga-welcome-zentriert');
+        el.style.left = `${links}px`;
+        el.style.top = `${oben}px`;
+        try { Object.assign(app.position, { left: links, top: oben }); } catch (e) {}
+      }, { capture: true });
+    }
   };
   Hooks.on('renderDialogV2', onRenderWelcome);
 
+  argaWelcomeOpen = true;
   try {
     await foundry.applications.api.DialogV2.wait({
       window: { title: "Arga's SWADE Translation (German)" },
@@ -3184,7 +3414,33 @@ Hooks.once('ready', async () => {
     });
   } catch (e) {
     Hooks.off('renderDialogV2', onRenderWelcome);
+  } finally {
+    argaWelcomeOpen = false;
   }
+}
+
+Hooks.once('ready', async () => {
+  // Beim Umschalten per Makro das Begrüßungsfenster einmalig überspringen.
+  try {
+    if (sessionStorage.getItem('argas-swade-translation-german.suppressWelcome') === '1') {
+      sessionStorage.removeItem('argas-swade-translation-german.suppressWelcome');
+      return;
+    }
+  } catch (e) {}
+  await argaShowWelcomeDialog();
+});
+
+// Wird die Gewichtseinheit im laufenden Spiel zurueckgestellt, ist eine
+// Voraussetzung wieder offen. Nur beim Spielleiter, denn nur er kann sie
+// zurueckstellen - Mitspieler saehen sonst ein Fenster ohne Handhabe.
+Hooks.on('updateSetting', (setting) => {
+  if (!game.user?.isGM) return;
+  const key = setting?.key ?? `${setting?.namespace ?? ''}.${setting?.name ?? ''}`;
+  if (key !== 'swade.weightUnit') return;
+  let metric = false;
+  try { metric = game.settings.get('swade', 'weightUnit') === 'metric'; } catch (e) {}
+  if (metric) return;
+  argaShowWelcomeDialog();
 });
 
 Hooks.once('init', () => {
