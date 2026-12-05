@@ -12,6 +12,171 @@
     max-height: calc(100vh - 3rem) !important;
 }
 
+/* Schliessen mit Benny: Foundry setzt die Klasse "minimizing" und wartet
+   hoechstens eine Sekunde auf das Ende eines CSS-Uebergangs. Das Fenster bleibt
+   dabei in voller Groesse stehen und verblasst; der unsichtbare Uebergang auf
+   "outline-offset" ist das Endsignal, die Uebergaenge der Kindelemente sind
+   abgeschaltet, weil ihr Ende das Signal vorzeitig ausloesen wuerde. */
+.application.arga-welcome-dialog.arga-welcome-benny.minimizing {
+    max-height: calc(100vh - 3rem) !important;
+    outline-offset: 1px;
+    transition: outline-offset 0.97s linear;
+    animation: arga-benny-fenster 0.97s ease-in forwards;
+}
+
+.application.arga-welcome-dialog.arga-welcome-benny.minimizing * {
+    transition: none !important;
+}
+
+@keyframes arga-benny-fenster {
+    0% { opacity: 1; }
+    35% { opacity: 0.55; }
+    100% { opacity: 0; }
+}
+
+/* Der Benny liegt als eigenes Element ueber der Seite und laeuft laenger als
+   das Fenster. Lage und Drehung sitzen auf zwei verschachtelten Elementen,
+   sonst verzerren sie sich gegenseitig. Das Bild stammt aus dem Originalmodul
+   und wird nur verlinkt. */
+.arga-benny-buehne {
+    position: fixed;
+    width: 180px;
+    height: 180px;
+    margin: -90px 0 0 -90px;
+    z-index: 10000;
+    pointer-events: none;
+    perspective: 900px;
+}
+
+.arga-benny-buehne .arga-benny-lage,
+.arga-benny-buehne .arga-benny-dreh {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+}
+
+.arga-benny-buehne .arga-benny-dreh {
+    background: var(--arga-benny-bild, url("../../swade-core-rules/assets/bennies/bennie_1.webp")) center / contain no-repeat;
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.65));
+}
+
+/* Drehen und heranfliegen */
+.arga-benny-buehne.arga-benny-anflug .arga-benny-dreh {
+    animation: arga-benny-ruhig 1.65s cubic-bezier(.2, .6, .3, 1) forwards;
+}
+
+.arga-benny-buehne.arga-benny-anflug .arga-benny-lage {
+    animation: arga-benny-anflug 2.05s linear forwards;
+}
+
+@keyframes arga-benny-ruhig {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(1080deg); }
+}
+
+@keyframes arga-benny-anflug {
+    0% { transform: scale(0.3); opacity: 0; animation-timing-function: ease-out; }
+    7% { transform: scale(1); opacity: 1; }
+    77% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+    100% { transform: scale(3.4); opacity: 0; }
+}
+
+/* Immer schneller drehen, hell werdend zu einem Punkt schrumpfen und mit
+   einem Lichtblitz samt waagerechtem Strahl verschwinden. Der Blitz liegt
+   neben der Drehung, damit er sich nicht mitdreht. */
+.arga-benny-buehne .arga-benny-blitz {
+    position: absolute;
+    inset: -20px;
+    opacity: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, #fff 9%, rgba(255, 255, 255, 0.75) 17%, rgba(235, 245, 255, 0.25) 32%, rgba(235, 245, 255, 0) 52%);
+}
+
+.arga-benny-buehne .arga-benny-blitz::after {
+    content: '';
+    position: absolute;
+    left: -110px;
+    right: -110px;
+    top: 50%;
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 40%, #fff 60%, rgba(255, 255, 255, 0));
+    opacity: 0;
+}
+
+.arga-benny-buehne.arga-benny-schneller .arga-benny-dreh {
+    animation: arga-benny-anlaufen 1.52s cubic-bezier(.55, 0, .9, .35) forwards;
+}
+
+.arga-benny-buehne.arga-benny-schneller .arga-benny-lage {
+    animation: arga-benny-zumpunkt 1.9s linear forwards;
+}
+
+.arga-benny-buehne.arga-benny-schneller .arga-benny-blitz {
+    animation: arga-benny-blitz 1.9s linear forwards;
+}
+
+.arga-benny-buehne.arga-benny-schneller .arga-benny-blitz::after {
+    animation: arga-benny-strahl 1.9s linear forwards;
+}
+
+@keyframes arga-benny-anlaufen {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(2580deg); }
+}
+
+@keyframes arga-benny-zumpunkt {
+    0% { transform: scale(0.3); opacity: 0; filter: brightness(1); animation-timing-function: ease-out; }
+    8% { transform: scale(1); opacity: 1; filter: brightness(1); }
+    64% { transform: scale(1); opacity: 1; filter: brightness(1); animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+    78% { transform: scale(0.04); opacity: 1; filter: brightness(4) saturate(0); }
+    80% { transform: scale(0.02); opacity: 0; }
+    100% { transform: scale(0.02); opacity: 0; }
+}
+
+@keyframes arga-benny-blitz {
+    0%, 77% { transform: scale(0.05); opacity: 0; animation-timing-function: ease-out; }
+    80% { transform: scale(0.85); opacity: 1; animation-timing-function: ease-in; }
+    88% { transform: scale(1.15); opacity: 0; }
+    100% { transform: scale(1.15); opacity: 0; }
+}
+
+@keyframes arga-benny-strahl {
+    0%, 77.5% { transform: scaleX(0); opacity: 0; animation-timing-function: ease-out; }
+    80.5% { transform: scaleX(1); opacity: 1; animation-timing-function: ease-in; }
+    87% { transform: scaleX(1.2) scaleY(0.3); opacity: 0; }
+    100% { transform: scaleX(1.2) scaleY(0.3); opacity: 0; }
+}
+
+/* Benny-Regen: viele verschiedene Bennys fallen taumelnd über das Fenster;
+   Lage, Beginn, Dauer und Drehung je Benny setzt register.js */
+.arga-benny-buehne.arga-benny-regen {
+    width: 90px;
+    height: 90px;
+    margin: -45px 0 0 -45px;
+}
+
+.arga-benny-buehne.arga-benny-regen .arga-benny-lage {
+    animation: arga-benny-fall var(--arga-benny-zeit) cubic-bezier(.4, 0, .8, .6) var(--arga-benny-start) both;
+}
+
+.arga-benny-buehne.arga-benny-regen .arga-benny-dreh {
+    animation: arga-benny-taumeln var(--arga-benny-zeit) linear var(--arga-benny-start) both;
+}
+
+@keyframes arga-benny-fall {
+    0% { transform: translate(var(--arga-benny-x), var(--arga-benny-oben, -380px)); opacity: 0; }
+    10% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { transform: translate(var(--arga-benny-x), var(--arga-benny-unten, 380px)); opacity: 0; }
+}
+
+@keyframes arga-benny-taumeln {
+    from { transform: rotateX(0deg) rotateZ(0deg); }
+    to { transform: rotateX(var(--arga-benny-kipp)) rotateZ(var(--arga-benny-roll)); }
+}
+
 /* Zentrierung ueber die eigene Hoehe statt ueber Pixelwerte: unabhaengig davon,
    wann Foundry misst, und beim Schliessen faehrt das Fenster zur Mitte zusammen.
    Die Klasse entfernt register.js, sobald am Fenstertitel gezogen wird. */
@@ -34,6 +199,12 @@
     flex: 1 1 auto;
 }
 
+/* Gleicher Abstand wie zwischen Trennlinie und Abschlusszeile (0.7rem), damit
+   die Zeile mittig zwischen Linie und Knopfleiste steht. */
+.application.arga-welcome-dialog .dialog-form {
+    gap: 0.7rem;
+}
+
 .application.arga-welcome-dialog .dialog-content > div {
     flex: 1 1 auto;
     min-height: 0;
@@ -50,4 +221,9 @@
 .application.arga-welcome-dialog .dialog-content > div > label,
 .application.arga-welcome-dialog .form-footer {
     flex: 0 0 auto;
+}
+
+/* Spielbegriffe in kursiv gesetzten Beispielabsätzen stehen aufrecht. */
+.argas-aufrecht {
+    font-style: normal;
 }

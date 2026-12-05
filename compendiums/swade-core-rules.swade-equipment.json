@@ -45,7 +45,7 @@
     },
     "23o8y7R75PP6AVzQ": {
       "name": "Nachtsichtbrille",
-      "Beschreibung": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\">Kein Abzug für </span><span class=\"fontstyle2\">Düstere </span><span class=\"fontstyle0\">oder </span><span class=\"fontstyle2\">Dunkle @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03illumination00]{Beleuchtung}</span><span class=\"fontstyle0\">. Für den doppelten Preis ist die Brille &bdquo;aktiv&ldquo; und ignoriert alle Abzüge durch Beleuchtung.</span></p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\">Kein Abzug für </span><span class=\"fontstyle2\"><em>Düstere</em> </span><span class=\"fontstyle0\">oder </span><span class=\"fontstyle2\"><em>Dunkle</em> @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03illumination00]{Beleuchtung}</span><span class=\"fontstyle0\">. Für den doppelten Preis ist die Brille &bdquo;aktiv&ldquo; und ignoriert alle Abzüge durch Beleuchtung.</span></p>\n</div>",
       "Quelle": "SWADE Core Rules"
     },
     "24gCF5mCYtymcwP6": {
@@ -54,7 +54,7 @@
       "Quelle": "SWADE Core Rules"
     },
     "2uNGPVZDdAHWtCY2": {
-      "name": "\"Wanze\" (Mikrotransmitter)",
+      "name": "„Wanze“ (Mikrotransmitter)",
       "Beschreibung": "<div class=\"swade-core\">\n<p>12 Stunden durchgehender Betrieb.</p>\n</div>",
       "Quelle": "SWADE Core Rules"
     },
@@ -111,7 +111,7 @@
     "89Lt8GqZPll47sBl": {
       "name": "Taser",
       "Notizen": "Verwendet Schießen. FRW 1/2/4. 3 Schuss, dann muss die Waffe mindestens zwei Stunden lang aufgeladen werden. Opfer muss eine Konstitutionsprobe mit -2 ablegen, um nicht Betäubt zu werden.",
-      "Beschreibung": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\">Verwendet @UUID[Compendium.swade-core-rules.swade-skills.Item.UOYD9aoLPoTZamDS]{Schießen}</span><span class=\"fontstyle0\">. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02range000000000]{FRW} 1/2/4. 3 Schuss, dann muss die Waffe mindestens zwei Stunden lang aufgeladen werden. Opfer muss eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Konstitutionsprobe} mit -2 ablegen, um nicht @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03stunned0000000]{Betäubt} </span><span class=\"fontstyle0\">zu werden.</span></p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\">Verwendet <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.UOYD9aoLPoTZamDS]{Schießen}</em></span><span class=\"fontstyle0\">. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02range000000000]{FRW} 1/2/4. 3 Schuss, dann muss die Waffe mindestens zwei Stunden lang aufgeladen werden. Opfer muss eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Konstitutionsprobe} mit -2 ablegen, um nicht <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03stunned0000000]{Betäubt}</em> </span><span class=\"fontstyle0\">zu werden.</span></p>\n</div>",
       "Quelle": "SWADE Core Rules",
       "Aktionen": {
         "additional": {},
@@ -188,7 +188,7 @@
     "Gyx1BpbL7wwAOyzX": {
       "name": "Kartätsche (Kanone)",
       "Notizen": "24“ Pfad, 2W6 Schaden, MFS",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Kartätschen sind Geschosse, die im Lauf einer Kanone explodieren und einen Strahl tödlicher Splitter und Kugeln abfeuern wie eine riesige Schrotflinte. Der Angriff verwendet die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03blasttemplat00]{mittlere Flächenschablone} und bewegt sich bis zu 24&ldquo; in einer geraden Linie (es trifft W6 Ziele, wenn ihr keine Miniaturen verwendet, oder 2W6, wenn sie eng beieinander stehen). Vergleiche die @UUID[Compendium.swade-core-rules.swade-skills.Item.UOYD9aoLPoTZamDS]{Schießen}-Probe für jedes Ziel mit einem Basis-ZW von 4, gegebenenfalls angepasst für Deckung, Spezialfähigkeiten wie dem Talent @UUID[Compendium.swade-core-rules.swade-edges.Item.V1WWGHUtlFTVTAM9]{Ausweichen} etc. Ein Treffer verursacht 2W6, bei einer Steigerung 3W6 Schaden.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Kartätschen sind Geschosse, die im Lauf einer Kanone explodieren und einen Strahl tödlicher Splitter und Kugeln abfeuern wie eine riesige Schrotflinte. Der Angriff verwendet die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03blasttemplat00]{mittlere Flächenschablone} und bewegt sich bis zu 24&ldquo; in einer geraden Linie (es trifft W6 Ziele, wenn ihr keine Miniaturen verwendet, oder 2W6, wenn sie eng beieinander stehen). Vergleiche die @UUID[Compendium.swade-core-rules.swade-skills.Item.UOYD9aoLPoTZamDS]{Schießen}-Probe für jedes Ziel mit einem Basis-ZW von 4, gegebenenfalls angepasst für Deckung, Spezialfähigkeiten wie dem Talent <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.V1WWGHUtlFTVTAM9]{Ausweichen}</em> etc. Ein Treffer verursacht 2W6, bei einer Steigerung 3W6 Schaden.</p>\n</div>",
       "Quelle": "SWADE Core Rules"
     },
     "GmcRXBQI7EFHYAr2": {
@@ -198,7 +198,7 @@
     },
     "Hcjubk18tPH9F2ju": {
       "name": "Laser-/Rotpunktvisier",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>+1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.UOYD9aoLPoTZamDS]{Schießen} auf kurze und mittlere @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02range000000000]{Entfernung}.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>+1 auf <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.UOYD9aoLPoTZamDS]{Schießen}</em> auf kurze und mittlere @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02range000000000]{Entfernung}.</p>\n</div>",
       "Quelle": "SWADE Core Rules"
     },
     "I9gx7yItDdgoEkjH": {
@@ -410,7 +410,7 @@
     },
     "oBS4W4VoHv2N3cmP": {
       "name": "Sanitätskoffer",
-      "Beschreibung": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\">Fünf Anwendungen, +1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.Syo1BvITMeRV2Aat]{Heilen}</span><span class=\"fontstyle0\">; $25 zum Nachfüllen.</span> &nbsp;</p>\n<p>Siehe auch Regeln zur @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03healing0000000]{Heilung}.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\">Fünf Anwendungen, +1 auf <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.Syo1BvITMeRV2Aat]{Heilen}</em></span><span class=\"fontstyle0\">; $25 zum Nachfüllen.</span> &nbsp;</p>\n<p>Siehe auch Regeln zur @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03healing0000000]{Heilung}.</p>\n</div>",
       "Quelle": "SWADE Core Rules"
     },
     "odMG3Hgo85pBlOtm": {
@@ -421,7 +421,7 @@
     "op4U0I01Oh5LiB7M": {
       "name": "Pfefferspray",
       "Notizen": "Verwende Schießen (oder Kämpfen im Nahkampf). Kein Entfernungsabzug, doch maximale Reichweite ist 2“ (4 m), 5 Schuss, Opfer muss eine Konstitutionsprobe mit -2 ablegen, um nicht Betäubt zu werden.",
-      "Beschreibung": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\">Anmerkungen: </span><span class=\"fontstyle2\">Verwende @UUID[Compendium.swade-core-rules.swade-skills.Item.UOYD9aoLPoTZamDS]{Schießen}</span><span class=\"fontstyle3\">&nbsp;</span><span class=\"fontstyle2\">(oder @UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}</span><span class=\"fontstyle3\">&nbsp;</span><span class=\"fontstyle2\">im Nahkampf). Kein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000#fernkampfangriffe]{Entfernungsabzug}, doch maximale Reichweite ist 2&ldquo; (ungefähr 4 m), 5 Schuss, Opfer muss eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Konstitutionsprobe} mit -2 ablegen, um nicht @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03stunned0000000]{Betäubt}</span><span class=\"fontstyle2\">&nbsp;zu werden.</span></p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\"><em>Anmerkungen</em>: </span><span class=\"fontstyle2\">Verwende <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.UOYD9aoLPoTZamDS]{Schießen}</em></span><span class=\"fontstyle3\">&nbsp;</span><span class=\"fontstyle2\">(oder <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}</em></span><span class=\"fontstyle3\">&nbsp;</span><span class=\"fontstyle2\">im Nahkampf). Kein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000#fernkampfangriffe]{Entfernungsabzug}, doch maximale Reichweite ist 2&ldquo; (ungefähr 4 m), 5 Schuss, Opfer muss eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Konstitutionsprobe} mit -2 ablegen, um nicht @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03stunned0000000]{Betäubt}</span><span class=\"fontstyle2\">&nbsp;zu werden.</span></p>\n</div>",
       "Quelle": "SWADE Core Rules",
       "Aktionen": {
         "additional": {

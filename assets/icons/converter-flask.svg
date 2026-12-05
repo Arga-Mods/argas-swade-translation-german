@@ -1,12 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M208 66 H304"/>
+  <defs>
+    <linearGradient id="glas" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9f1f5"/>
+      <stop offset="0.5" stop-color="#c9d9e2"/>
+      <stop offset="1" stop-color="#a9bfcc"/>
+    </linearGradient>
+    <linearGradient id="trank" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2c14e"/>
+      <stop offset="1" stop-color="#c9621c"/>
+    </linearGradient>
+  </defs>
+  <path d="M228 66 V196 L96 426 a20 20 0 0 0 18 30 H398 a20 20 0 0 0 18 -30 L284 196 V66 Z" fill="url(#glas)" stroke="#1b1b1b" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M147 338 H366 L416 426 a20 20 0 0 1 -18 30 H114 a20 20 0 0 1 -18 -30 Z" fill="url(#trank)"/>
+  <g fill="none" stroke="#3c5566" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
     <path d="M228 66 V196 L96 426 a20 20 0 0 0 18 30 H398 a20 20 0 0 0 18 -30 L284 196 V66"/>
   </g>
-  <path d="M147 338 H366 L416 426 a20 20 0 0 1 -18 30 H114 a20 20 0 0 1 -18 -30 Z" fill="#fff" fill-opacity="0.5"/>
-  <g fill="#fff">
-    <circle cx="230" cy="300" r="12"/>
-    <circle cx="276" cy="272" r="8"/>
-    <circle cx="300" cy="312" r="10"/>
+  <path d="M200 66 H312" fill="none" stroke="#1b1b1b" stroke-width="30" stroke-linecap="round"/>
+  <path d="M200 66 H312" fill="none" stroke="#3c5566" stroke-width="16" stroke-linecap="round"/>
+  <g fill="#f2c14e" stroke="#8a4a12" stroke-width="4">
+    <circle cx="232" cy="296" r="14"/>
+    <circle cx="278" cy="262" r="10"/>
+    <circle cx="302" cy="308" r="12"/>
+    <circle cx="256" cy="226" r="7"/>
+  </g>
+  <g fill="#fff" fill-opacity="0.85">
+    <circle cx="190" cy="392" r="11"/>
+    <circle cx="246" cy="418" r="8"/>
+    <circle cx="318" cy="384" r="9"/>
   </g>
 </svg>

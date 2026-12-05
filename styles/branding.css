@@ -1,5 +1,5 @@
-/* Klasse aus register.js, gesetzt am einzelnen Bogen; sie fehlt auf Boegen von
-   Settings, zu denen keine Uebersetzung vorliegt. */
+/* Klasse aus register.js, gesetzt am einzelnen Bogen; sie fehlt auf Bögen von
+   Settings, zu denen keine Übersetzung vorliegt. */
 .arga-branding-de header.header figure.gridcell.branding {
     grid-row: 1 / 4 !important;
     height: auto !important;
@@ -21,13 +21,19 @@
     grid-row: 1 !important;
 }
 
-/* Der SciFi Companion ordnet die Zelle selbst an: Sie behaelt ihre Hoehe und
-   rueckt neben den Zaehler, das Bild wird dort auf 85 % der Breite gerechnet.
-   In dieser Anordnung passt das grosse Bild; die flache Fassung schrumpfte auf
-   ein Drittel ihrer Hoehe, weil sie zusaetzlich in die erste Zeile gezwungen
-   wuerde. Weitere Settings gehoeren erst hierher, wenn sie uebersetzt sind -
+/* Der SciFi Companion ordnet die Zelle selbst an: Sie behält ihre Höhe und
+   rückt neben den Zähler, das Bild wird dort auf 85 % der Breite gerechnet.
+   In dieser Anordnung trägt das große Bild; die flache Fassung geriete zu
+   niedrig, weil sie zusätzlich in die erste Zeile gezwungen würde.
+   Weitere Settings gehören erst hierher, wenn eine Übersetzung vorliegt -
    die Zuordnung dazu steht in register.js. */
 .arga-branding-de.swadesfc-sheet header.header:has(#conviction) figure.gridcell.branding {
     background-image: url("../assets/icons/branding-de.webp") !important;
     grid-row: 1 / 4 !important;
+}
+
+/* Der SciFi Companion legt auf die Logo-Zelle einen Schlagschatten
+   (`filter: drop-shadow`). Das deutsche Bild steht ohne ihn. */
+.arga-branding-de.swadesfc-sheet header.header figure.gridcell.branding {
+    filter: none !important;
 }

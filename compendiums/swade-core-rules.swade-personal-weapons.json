@@ -35,7 +35,7 @@
     },
     "0mYIQIzD4w3zBodj": {
       "name": "Steinschlosspistole",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Schwarzpulverwaffen haben @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen} 3.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Schwarzpulverwaffen haben <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen}</em> 3.</p>\n</div>",
       "Notizen": "Schwarzpulverwaffen haben Nachladen 3.",
       "Munition": "Kugel (mit Schwarzpulver)",
       "Quelle": "SWADE Core Rules",
@@ -52,7 +52,7 @@
             "dice": 1,
             "isHeavyWeapon": false,
             "macroActor": "default",
-            "name": "An Gewehr befestigt",
+            "name": "Am Gewehr befestigt",
             "override": "@str+d6",
             "type": "damage",
             "uuid": null
@@ -73,7 +73,7 @@
     },
     "1TUtzm0rkTg1gyXo": {
       "name": "Klauen",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Kreaturen mit Natürlichen Waffen gelten immer als bewaffnet. Das bedeutet, dass sie keine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{Unbewaffneten Verteidiger} sind, und dass Feinde, die mit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03twoweapons0000]{Zwei Waffen} kämpfen, keinen Vorteil gegen sie haben.</p>\n<ul class=\"red-bullet-list\">\n<li><strong>KLAUEN:</strong> +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletik} (Klettern) an rauen oder weichen Oberflächen (nicht glatter Stahl, Glas und so weiter).</li>\n</ul>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Kreaturen mit <em>Natürlichen Waffen</em> gelten immer als bewaffnet. Das bedeutet, dass sie keine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{Unbewaffneten Verteidiger} sind, und dass Feinde, die mit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03twoweapons0000]{Zwei Waffen} kämpfen, keinen Vorteil gegen sie haben.</p>\n<ul class=\"red-bullet-list\">\n<li><strong>KLAUEN:</strong> +2 auf <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletik}</em> (Klettern) an rauen oder weichen Oberflächen (nicht glatter Stahl, Glas und so weiter).</li>\n</ul>\n</div>",
       "Quelle": "SWADE Core Rules",
       "Eigenschaft": "Kämpfen"
     },
@@ -226,7 +226,7 @@
     },
     "Bn6LIz3dAqQKPXGH": {
       "name": "Donnerbüchse",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Schwarzpulverwaffen haben @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen} 3.</p>\n<p>Regeln wie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03shotguns000000]{Schrotflinte}.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Schwarzpulverwaffen haben <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen}</em> 3.</p>\n<p>Regeln wie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03shotguns000000]{Schrotflinte}.</p>\n</div>",
       "Notizen": "Schwarzpulverwaffen haben Nachladen 3. Regeln wie Schrotflinte.",
       "Munition": "Kugel (mit Schwarzpulver)",
       "Quelle": "SWADE Core Rules",
@@ -247,7 +247,7 @@
             "isHeavyWeapon": false,
             "macroActor": "default",
             "modifier": "",
-            "name": "Lange Entfernung",
+            "name": "Weite Entfernung",
             "override": "1d6",
             "type": "damage",
             "uuid": null
@@ -270,7 +270,7 @@
     },
     "BpwEqVGa0KUKtBiR": {
       "name": "Hörner",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Kreaturen mit Natürlichen Waffen gelten immer als bewaffnet. Das bedeutet, dass sie keine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{Unbewaffneten Verteidiger} sind, und dass Feinde, die mit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03twoweapons0000]{Zwei Waffen} kämpfen, keinen Vorteil gegen sie haben.</p>\n<ul class=\"red-bullet-list\">\n<li><strong>HÖRNER:</strong> Addiere +4 Schaden bei einer Kämpfen-Aktion, in der der Charakter sprintet, sich mindestens 5&ldquo;&nbsp;(10 Meter) weit bewegt und mit seinen Hörnern trifft.</li>\n</ul>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Kreaturen mit <em>Natürlichen Waffen</em> gelten immer als bewaffnet. Das bedeutet, dass sie keine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{Unbewaffneten Verteidiger} sind, und dass Feinde, die mit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03twoweapons0000]{Zwei Waffen} kämpfen, keinen Vorteil gegen sie haben.</p>\n<ul class=\"red-bullet-list\">\n<li><strong>HÖRNER:</strong> Addiere +4 Schaden bei einer <em>Kämpfen</em>-Aktion, in der der Charakter sprintet, sich mindestens 5&ldquo;&nbsp;(10 Meter) weit bewegt und mit seinen <em>Hörnern</em> trifft.</li>\n</ul>\n</div>",
       "Quelle": "SWADE Core Rules",
       "Eigenschaft": "Kämpfen"
     },
@@ -375,7 +375,7 @@
     },
     "NOA98ElhCtJc4XaX": {
       "name": "Biss",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Kreaturen mit Natürlichen Waffen gelten immer als bewaffnet. Das bedeutet, dass sie keine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{Unbewaffneten Verteidiger} sind, und dass Feinde, die mit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03twoweapons0000]{Zwei Waffen} kämpfen, keinen Vorteil gegen sie haben.</p>\n<ul class=\"red-bullet-list\">\n<li><strong>BISS:</strong> Die Kreatur kann ihr Ziel beißen, wenn sie es zuvor niedergerungen hat (die meisten Angreifer zerquetschen ihre Beute bloß, siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03grappling00000]{Ringen}).</li>\n</ul>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Kreaturen mit <em>Natürlichen Waffen</em> gelten immer als bewaffnet. Das bedeutet, dass sie keine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{Unbewaffneten Verteidiger} sind, und dass Feinde, die mit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03twoweapons0000]{Zwei Waffen} kämpfen, keinen Vorteil gegen sie haben.</p>\n<ul class=\"red-bullet-list\">\n<li><strong>BISS:</strong> Die Kreatur kann ihr Ziel beißen, wenn sie es zuvor niedergerungen hat (die meisten Angreifer zerquetschen ihre Beute bloß, siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03grappling00000]{Ringen}).</li>\n</ul>\n</div>",
       "Quelle": "SWADE Core Rules",
       "Eigenschaft": "Kämpfen"
     },
@@ -422,7 +422,7 @@
     },
     "QMwmPX4NEF44ZFP7": {
       "name": "Armbrust, Schwer",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Wird mit Kurbel gespannt. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen} 2.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Wird mit Kurbel gespannt. <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen}</em> 2.</p>\n</div>",
       "Notizen": "Wird mit Kurbel gespannt. Nachladen 2.",
       "Munition": "Pfeile/Bolzen",
       "Quelle": "SWADE Core Rules",
@@ -477,7 +477,7 @@
     },
     "c6PibjBVz0Q1Hqb6": {
       "name": "Kettensäge",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#kritischer-fehlschlag]{Kritischer Fehlschlag} trifft den Angreifer.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p><em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#kritischer-fehlschlag]{Kritischer Fehlschlag}</em> trifft den Angreifer.</p>\n</div>",
       "Notizen": "Kritischer Fehlschlag trifft den Angreifer.",
       "Quelle": "SWADE Core Rules",
       "Eigenschaft": "Kämpfen"
@@ -568,7 +568,7 @@
     },
     "p3dXUiZdTEdr1Q0L": {
       "name": "Springfield Model 1861",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Schwarzpulverwaffen haben @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen} 3.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Schwarzpulverwaffen haben <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen}</em> 3.</p>\n</div>",
       "Notizen": "Schwarzpulverwaffen haben Nachladen 3.",
       "Munition": "Kugel (mit Schwarzpulver)",
       "Quelle": "SWADE Core Rules",
@@ -590,7 +590,7 @@
     },
     "su5j0N6Fr7b3TXxu": {
       "name": "Kentucky Rifle",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen} 4. Der gezogene Lauf erfordert vier Aktionen zum Nachladen statt der üblichen drei.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p><em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen}</em> 4. Der gezogene Lauf erfordert vier Aktionen zum Nachladen statt der üblichen drei.</p>\n</div>",
       "Notizen": "Nachladen 4. Der gezogene Lauf erfordert vier Aktionen zum Nachladen statt der üblichen drei.",
       "Munition": "Kugel (mit Schwarzpulver)",
       "Quelle": "SWADE Core Rules",
@@ -625,7 +625,7 @@
     },
     "wf5GvDVQAOPxnFFk": {
       "name": "Brown Bess oder ähnliche Musketen",
-      "Beschreibung": "<div class=\"swade-core\">\n<p>Schwarzpulverwaffen haben @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen} 3.</p>\n</div>",
+      "Beschreibung": "<div class=\"swade-core\">\n<p>Schwarzpulverwaffen haben <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reload00000000]{Nachladen}</em> 3.</p>\n</div>",
       "Notizen": "Schwarzpulverwaffen haben Nachladen 3.",
       "Munition": "Kugel (mit Schwarzpulver)",
       "Quelle": "SWADE Core Rules",

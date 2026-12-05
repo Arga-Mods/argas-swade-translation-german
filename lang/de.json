@@ -1,6 +1,7 @@
 {
   "Close": "Schließen",
   "Save Changes": "Änderungen speichern",
+  "Type": "Typ",
   "SWADE_CORE_RULES": {
     "Cost": "Punktwert: {cost}",
     "Filters": "Filter",
@@ -86,6 +87,10 @@
   },
   "SWADE": {
     "ButtonSubmit": "Übernehmen",
+    "Default": "Standard",
+    "MacroActor": {
+      "Default": "Standard"
+    },
     "Ancestry": "Abstammung",
     "AncestralAbilities": "Abstammungseigenarten",
     "CannotAddAncestryToAncestry": "Eine Abstammung bzw. ein Archetyp kann nicht zu einer Abstammung bzw. einem Archetyp hinzugefügt werden!",

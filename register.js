@@ -16,19 +16,19 @@ function argaActive() {
   return !argaModuleDisabled();
 }
 
-// Settings bringen eigene Charakterboegen mit. Auf einem solchen Bogen
-// erscheint das eigene Branding nur, wenn eine Uebersetzung des Settings
-// vorliegt; auf dem Bogen des Systems erscheint es immer. Schluessel ist die
-// Kennung, die ein Setting seinem Bogen mitgibt, Wert die Modul-ID der
-// zugehoerigen Uebersetzung.
+// Settings bringen eigene Charakterbögen mit. Auf einem solchen Bogen erscheint
+// das eigene Branding nur, wenn eine Übersetzung des Settings vorliegt; auf dem
+// Bogen des Systems erscheint es immer. Schlüssel ist die Kennung, die ein
+// Setting seinem Bogen mitgibt, Wert die Modul-ID der Übersetzung.
 const BRANDING_UEBERSETZTE_SETTINGS = {
   'swadesfc-sheet': 'argas-swade-scifi-companion-german',
+  'swadehc-sheet': 'argas-swade-horror-companion-german',
 };
 
 // Settings melden ihren Bogen unter dem Namen des Systems an ("swade"), leiten
 // ihn aber von dessen Bogenklasse ab. Die Herkunft ist daher nicht der
 // Registrierung zu entnehmen, sondern der Klasse selbst: Der Bogen des Systems
-// ist eine der unter `game.swade.sheets` veroeffentlichten Klassen, ein
+// ist eine der unter `game.swade.sheets` veröffentlichten Klassen, ein
 // Setting-Bogen eine Ableitung davon.
 function argaSystemBogen(app) {
   const eigene = Object.values(game.swade?.sheets ?? {});
@@ -48,10 +48,10 @@ function argaBrandingErlaubt(app, wurzel) {
 }
 
 // Steuert die Regeln in styles/branding.css. Die Klasse sitzt am einzelnen
-// Bogen, nicht am Dokumentkoerper: In derselben Welt koennen Boegen des Systems
-// und eines Settings gleichzeitig offen sein. Ruht die Uebersetzung - englische
-// Anzeigesprache oder abgeschaltetes Modul -, tritt das Logo des Systems
-// wieder an ihre Stelle.
+// Bogen, nicht am Dokumentkörper: In derselben Welt können Bögen des Systems
+// und eines Settings gleichzeitig offen sein. Ruht die Übersetzung - englische
+// Anzeigesprache oder abgeschaltetes Modul -, tritt das Logo des Systems wieder
+// an ihre Stelle.
 function argaBrandingKlasseSetzen(app, element) {
   const dokument = app?.document ?? app?.object;
   if (dokument?.documentName !== 'Actor') return;
@@ -76,6 +76,12 @@ function argaRegisterSettings() {
     default: false,
     requiresReload: true,
   });
+  game.settings.register(MODULE_ID, 'ordnerSortierungVoreingestellt', {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false,
+  });
   game.settings.register(MODULE_ID, 'hideMacroPack', {
     name: '"Makros (Arga)" ausblenden',
     hint: 'Die Anzeige des Kompendiums mit Arga\'s Makros in der Sidebar wird unterbunden. Bereits in die Makroleiste gezogene Makros stehen aber weiterhin zur Verfügung.',
@@ -87,11 +93,37 @@ function argaRegisterSettings() {
   });
   game.settings.register(MODULE_ID, 'welcomeDismissed', {
     name: 'Begrüßungsfenster ausblenden',
-    hint: 'Das Begrüßungsfenster wird ausgeblendet, solange alle Voraussetzungen erfüllt sind. Fehlt später wieder eine davon – etwa die metrische Gewichtseinheit –, erscheint es erneut.',
+    hint: 'Das Begrüßungsfenster wird ausgeblendet, solange alle Voraussetzungen erfüllt sind. Fehlt später wieder eine davon – etwa die metrische Gewichtseinheit –, erscheint es erneut. Nach einem Update des Moduls erscheint es einmal wieder.',
     scope: 'client',
     config: true,
     type: Boolean,
     default: false,
+    // Greift beim Haken im Fenster ebenso wie in den Moduleinstellungen.
+    onChange: (wert) => {
+      if (wert !== true) return;
+      try { game.settings.set(MODULE_ID, 'welcomeDismissedVersion', argaModulVersion()); } catch (e) {}
+    },
+  });
+  // Merker: Modulversion, bei der das Begrüßungsfenster ausgeblendet wurde.
+  game.settings.register(MODULE_ID, 'welcomeDismissedVersion', {
+    scope: 'client',
+    config: false,
+    type: String,
+    default: '',
+  });
+  // Merker: Stelle in der Reihenfolge der Benny-Animationen des Begrüßungsfensters.
+  game.settings.register(MODULE_ID, 'welcomeBenny', {
+    scope: 'client',
+    config: false,
+    type: Number,
+    default: 0,
+  });
+  // Merker: Bild des nächsten einzelnen Bennys (0–5).
+  game.settings.register(MODULE_ID, 'welcomeBennyBild', {
+    scope: 'client',
+    config: false,
+    type: Number,
+    default: 0,
   });
 }
 
@@ -147,33 +179,33 @@ const ACTION_NAME_MAP = {
   "RoF 2 Reaction Fire": "FR 2 Reaktionsfeuer",
   "RoF 3 Reaction Fire": "FR 3 Reaktionsfeuer",
   "RoF 4 Reaction Fire": "FR 4 Reaktionsfeuer",
-  "Snapfire": "Schnellfeuer",
-  "Snapfire RoF 2": "Schnellfeuer FR 2",
-  "Snapfire RoF 3": "Schnellfeuer FR 3",
-  "Snapfire RoF 4": "Schnellfeuer FR 4",
-  "Snapfire RoF 5": "Schnellfeuer FR 5",
+  "Snapfire": "Schnellschuss-Malus",
+  "Snapfire RoF 2": "Schnellschuss-Malus FR 2 Angriff",
+  "Snapfire RoF 3": "Schnellschuss-Malus FR 3 Angriff",
+  "Snapfire RoF 4": "Schnellschuss-Malus FR 4 Angriff",
+  "Snapfire RoF 5": "Schnellschuss-Malus FR 5 Angriff",
   "Short Range": "Kurze Entfernung",
   "Medium Range": "Mittlere Entfernung",
   "Long Range": "Weite Entfernung",
   "Close Range": "Kurze Entfernung",
-  "Close Range AP": "Kurze Reichweite PB",
+  "Close Range AP": "Kurze Entfernung PB",
   "Slugs": "Flintenlaufgeschosse",
   "Double Barrel Slugs": "Doppellauf Flintenlaufgeschosse",
-  "Double-Barrel Short Range": "Doppellauf Kurze Reichweite",
-  "Double-Barrel Medium Range": "Doppellauf Mittlere Reichweite",
-  "Double-Barrel Long Range": "Doppellauf Lange Reichweite",
+  "Double-Barrel Short Range": "Doppellauf Kurze Entfernung",
+  "Double-Barrel Medium Range": "Doppellauf Mittlere Entfernung",
+  "Double-Barrel Long Range": "Doppellauf Weite Entfernung",
   "Single Shot": "Einzelschuss",
   "One-handed": "Einhändig",
   "Attached to Rifle": "Am Gewehr befestigt",
   "Fighting": "Kämpfen",
   "Athletics (throwing)": "Athletik (Werfen)",
   "Overcharge": "Überladen",
-  "Three-Round Burst": "Dreier-Feuerstoß",
-  "A-2 Three-Round Burst": "A-2 Dreier-Feuerstoß",
+  "Three-Round Burst": "3-Schuss-Feuerstoß",
+  "A-2 Three-Round Burst": "3-Schuss-Feuerstoß",
   "Nonlethal Damage": "Betäubungsschaden",
   "Rollover (Raise Damage)": "Todesrolle (Steigerungsschaden)",
-  "Bombard, Precise Location": "Bombardieren, Genaue Position",
-  "Bombard, Rough Location": "Bombardieren, Ungefähre Position",
+  "Bombard, Precise Location": "Bombardieren, Genaue Koordinaten",
+  "Bombard, Rough Location": "Bombardieren, Grobe Koordinaten",
   "Inflict Poison": "Gift injizieren",
   "Resist Poison": "Widerstehen (Gift)",
   "Resist Poison (-4)": "Widerstehen (Gift, -4)",
@@ -198,12 +230,12 @@ const ACTION_NAME_MAP = {
   "Quad-Linked": "Gekoppelte Waffe (4-fach)",
   "Quad-Linked Damage": "Gekoppelte Waffe (4-fach) Schaden",
   "Shotgun — Bonus": "Schrotflinte — Bonus",
-  "Shotgun — Short Range (Base)": "Schrotflinte — Kurze Reichweite (Basis)",
-  "Shotgun — Medium Range (Base)": "Schrotflinte — Mittlere Reichweite (Basis)",
-  "Shotgun — Long Range (Base)": "Schrotflinte — Lange Reichweite (Basis)",
-  "Shotgun — DB Short Range": "Schrotflinte — Doppellauf Kurze Reichweite",
-  "Shotgun — DB Medium Range": "Schrotflinte — Doppellauf Mittlere Reichweite",
-  "Shotgun — DB Long Range": "Schrotflinte — Doppellauf Lange Reichweite",
+  "Shotgun — Short Range (Base)": "Schrotflinte — Kurze Entfernung (Basis)",
+  "Shotgun — Medium Range (Base)": "Schrotflinte — Mittlere Entfernung (Basis)",
+  "Shotgun — Long Range (Base)": "Schrotflinte — Weite Entfernung (Basis)",
+  "Shotgun — DB Short Range": "Schrotflinte — Doppellauf Kurze Entfernung",
+  "Shotgun — DB Medium Range": "Schrotflinte — Doppellauf Mittlere Entfernung",
+  "Shotgun — DB Long Range": "Schrotflinte — Doppellauf Weite Entfernung",
   "Shotgun — Slugs (Trait)": "Schrotflinte — Flintenlaufgeschosse (Probe)",
   "Shotgun — Slugs (Damage)": "Schrotflinte — Flintenlaufgeschosse (Schaden)",
   "Shotgun — Double Barrel Slugs (Damage)": "Schrotflinte — Doppellauf Flintenlaufgeschosse (Schaden)",
@@ -244,9 +276,9 @@ const POWER_TRAPPING_MAP = {
   "Gestures, eldritch energy, cold chills": "Gesten, unheimliche Energie, kaltes Schaudern.",   // Fear
   "Gusty winds, wings, broomsticks": "Windstöße, Schwingen, Hexenbesen.",   // Fly
   "Gestures, words of power, potions": "Gesten, Worte der Macht, Tränke.",   // Growth/Shrink
-  "Whirlwind, chaotic poltergeists, repulsion field": "Ausprägungen: Wirbelwind, chaotische Poltergeister, Abstoßungsfeld.",   // Havoc
+  "Whirlwind, chaotic poltergeists, repulsion field": "Wirbelwind, chaotische Poltergeister, Abstoßungsfeld.",   // Havoc
   "Laying on hands, touching the victim with a holy symbol, prayer": "Hände auflegen, das Opfer mit einem heiligen Symbol berühren, Gebete.",   // Healing
-  "Magical spells, holograms, \"ethereal materializers\"": "Magische Zauberformeln, Hologramme, \"Äthermaterialisatoren\"",   // Illusion
+  "Magical spells, holograms, \"ethereal materializers\"": "Magische Zauberformeln, Hologramme, „Äthermaterialisatoren“",   // Illusion
   "Ghost form, body of shadow, gaseous transformation": "Geistergestalt, Schattenkörper, Verwandlung in Gas.",   // Intangibility
   "Powder, potion, iridescent lights": "Pulver, Trank, schillernde Lichter.",   // Invisibility
   "Illusionary torch, sunlight, darkness, thick fogs": "Illusionäre Fackel, Sonnenlicht, Dunkelheit, dichter Nebel.",   // Light / Darkness
@@ -258,19 +290,31 @@ const POWER_TRAPPING_MAP = {
   "Glowing eyes, trance-like state, a swinging pocket watch, voodoo dolls.": "Leuchtende Augen, tranceartiger Zustand, eine baumelnde Taschenuhr, Voodoo-Puppen.",   // Puppet
   "Prayer, tonics": "Gebete, Tonikum",   // Relief
   "Elaborate ceremonies, rare plants, magical amulets, divine intervention": "Komplexe Zeremonien, seltene Pflanzen, magische Amulette, göttliche Intervention.",   // Resurrection
-  "\"Morphing\", talismans, tattoos": "\"Morphen\", Talismane, Tätowierungen.",   // Shape Change
+  "\"Morphing\", talismans, tattoos": "„Morphen“, Talismane, Tätowierungen.",   // Shape Change
   "Slowing time, blurred motion, a slippery patch of oil or ice": "Verlangsamte Zeit, verschwommene Bewegungen, ein rutschiger Fleck Öl oder Eis.",   // Sloth/Speed
   "A lullaby, blowing powder or sand at targets": "Ein Wiegenlied, Pulver oder Sand auf die Ziele pusten.",   // Slumber
   "A colored glow, runes, sigils, crackling energy, barbs grow from the blade": "Ein farbiges Leuchten, Runen, knisternde Energie, Stacheln (die aus der Klinge wachsen).",   // Smite
   "Magical effects, a brief ripple in the air, a bell or chime that starts or stops ringing": "Magische Effekte, ein kurzes Kräuseln in der Luft, eine Glocke oder ein Klingen, das beginnt oder aufhört.",   // Sound/Silence
   "Words, pictures, hand motions": "Worte, Bilder, Handbewegungen.",   // Speak Language
-  "Bolts of energy, stun bombs, sonic booms, burst of blinding light": "Energiegeschosse, Betäubungs­bomben, Überschallknall, blendendes Licht.",   // Stun
-  "Clay figure that grows into a servant, a tattoo that comes to life.": "Lehmfigur, die zu einem Diener heranwächst, eine Tätowierung, die zum Leben erwacht.",   // Summon Ally
+  "Bolts of energy, stun bombs, sonic booms, burst of blinding light": "Energiegeschosse, Betäubungsbomben, Überschallknall, blendendes Licht.",   // Stun
+  "Clay figure that grows into a servant, a tattoo that comes to life.": "Lehmfigur, die zu einem Diener heranwächst; eine Tätowierung, die zum Leben erwacht.",   // Summon Ally
   "A wave of the hand, magic wand, steely gaze": "Ein Wedeln mit der Hand, Zauberstab, stählerner Blick.",   // Telekinesis
   "A cloud of smoke, \"phasing\" out, change into a bolt of lightning": "Eine Wolke aus Rauch; „Ausblenden“; Verwandlung in einen Blitz.",   // Teleport
   "Spider-like visage, prickly hairs on hands and feet": "Spinnenartiges Aussehen, stachelige Haare an Händen und Füßen.",   // Wall Walker
   "Gestures, prayer, whispered words, concentration": "Gesten, Gebete, geflüsterte Worte, Konzentration.",   // Warrior's Gift
   "Carving symbols on corpses, throwing bones, graveyards, \"leather\" books": "Symbole in eine Leiche schneiden, Knochen werfen, Friedhöfe, Bücher mit „Ledereinband“.",   // Zombie
+};
+
+// Prüft, ob ein Converter im Kompendium des Grundregelwerks läuft. Eingebettete
+// Items stecken in einem Hilfs-Kompendium, das nur das Ursprungspaket nennt.
+// Ohne Angabe gilt das Kompendium als eigenes.
+const argaCorePack = (kompendium) => {
+  const daten = kompendium?.metadata;
+  if (!daten) return true;
+  const kennung = String(daten.id ?? daten.collection ?? daten.name ?? '');
+  if (kennung) return kennung.startsWith('swade-core-rules');
+  const paket = String(daten.packageName ?? daten.ownerPackageName ?? '');
+  return paket ? paket === 'swade-core-rules' : true;
 };
 
 const converters = {
@@ -286,7 +330,7 @@ const converters = {
   },
 
   "armorActions": (original, translation) => {
-    return (translation && typeof translation === 'object') ? translation : original;
+    return (translation && typeof translation === 'object') ? translation : undefined;
   },
 
   "edgeCategory": (category) => {
@@ -306,7 +350,7 @@ const converters = {
       "Vorteilsaktionen": "Talent-Aktionen",
       "": ""
     };
-    return map[category] ?? category;
+    return map[category];
   },
 
   "actionCategory": (category) => {
@@ -319,7 +363,15 @@ const converters = {
       "Weapon Actions": "Waffenaktionen",
       "": ""
     };
-    return map[category] ?? category;
+    return map[category];
+  },
+
+  // Für in Akteure eingebettete Aktionen: dort greift die Pack-Zuordnung von
+  // swade-actions nur, wenn Babele das Item über seinen Namen in diesem Pack
+  // findet. Nur in Packs des Grundregelwerks.
+  "coreActionCategory": (category, _translation, _quelle, kompendium) => {
+    if (!argaCorePack(kompendium)) return undefined;
+    return converters.actionCategory(category);
   },
 
   "armorCategory": (category) => {
@@ -330,7 +382,7 @@ const converters = {
       "Shields": "Schilde",
       "": ""
     };
-    return map[category] ?? category;
+    return map[category];
   },
 
   "firearmsCategory": (category) => {
@@ -344,7 +396,7 @@ const converters = {
       "Vehicular Weapons": "Fahrzeugwaffen",
       "": ""
     };
-    return map[category] ?? category;
+    return map[category];
   },
 
   "abilityCategory": (category) => {
@@ -352,7 +404,7 @@ const converters = {
       "Special Ability": "Spezialfähigkeit",
       "": ""
     };
-    return map[category] ?? category;
+    return map[category];
   },
 
   "equipmentCategory": (category) => {
@@ -373,13 +425,18 @@ const converters = {
       "Clothing": "Kleidung",
       "": ""
     };
-    return map[category] ?? category;
+    return map[category];
   },
 
   // Nur exakt "Charges" wird ersetzt, damit selbst vergebene Ladungsnamen
   // unangetastet bleiben; alle übrigen Felder bleiben erhalten.
-  "chargeNames": (charges) => {
-    if (!Array.isArray(charges)) return charges;
+  // Array-Feld: mergeObject ersetzt es als Ganzes. Die Zuordnung gilt für alle
+  // Item-Typen und damit auch in Packs fremder Module; dort greift sie nur bei
+  // Verbrauchsgegenständen. Ohne Ersetzung liefert der Converter undefined.
+  "chargeNames": (charges, _uebersetzung, quelle, kompendium) => {
+    if (!Array.isArray(charges)) return undefined;
+    if (quelle?.type !== 'consumable' && !argaCorePack(kompendium)) return undefined;
+    if (!charges.some((c) => c && typeof c === 'object' && c.name === 'Charges')) return undefined;
     return charges.map((c) =>
       (c && typeof c === 'object' && c.name === 'Charges')
         ? { ...c, name: 'Ladungen' }
@@ -394,11 +451,11 @@ const converters = {
       "Positive": "Abstammung (positiv)",
       "": ""
     };
-    return map[category] ?? category;
+    return map[category];
   },
 
   "rankRequirement": (requirements) => {
-    if (!Array.isArray(requirements)) return requirements;
+    if (!Array.isArray(requirements)) return undefined;
 
     const RANK = {
       0: "Anfänger",
@@ -417,7 +474,7 @@ const converters = {
     };
 
     const SKILL = {
-      "academics":       "Akademisches Wissen",
+      "academics":       "Geisteswissenschaften",
       "athletics":       "Athletik",
       "battle":          "Kriegskunst",
       "boating":         "Seefahrt",
@@ -434,7 +491,7 @@ const converters = {
       "language":        "Sprache",
       "notice":          "Wahrnehmung",
       "occult":          "Okkultismus",
-      "performance":     "Auftreten",
+      "performance":     "Darbietung",
       "persuasion":      "Überreden",
       "piloting":        "Pilot",
       "psionics":        "Psionik",
@@ -528,7 +585,7 @@ const converters = {
     };
 
     const SKILL_LABEL = {
-      "Academics": "Akademisches Wissen",
+      "Academics": "Geisteswissenschaften",
       "Athletics": "Athletik",
       "Battle": "Kriegskunst",
       "Boating": "Seefahrt",
@@ -545,7 +602,7 @@ const converters = {
       "Language": "Sprache",
       "Notice": "Wahrnehmung",
       "Occult": "Okkultismus",
-      "Performance": "Auftreten",
+      "Performance": "Darbietung",
       "Persuasion": "Überreden",
       "Piloting": "Pilot",
       "Psionics": "Psionik",
@@ -564,7 +621,7 @@ const converters = {
       "Weird Science": "Verrückte Wissenschaft"
     };
 
-    return requirements.map(req => {
+    const ergebnis = requirements.map(req => {
       const t = {...req};
       switch (req.type) {
 
@@ -617,6 +674,8 @@ const converters = {
       }
       return t;
     });
+    // Nichts übersetzt → `undefined` statt einer Vollkopie (siehe "actionButtons").
+    return ergebnis.some((t, i) => t.label !== requirements[i]?.label) ? ergebnis : undefined;
   },
 
   "powerRank": (rank) => {
@@ -627,7 +686,7 @@ const converters = {
       "Heroic": "Heroisch",
       "Legendary": "Legendär"
     };
-    return map[rank] ?? rank;
+    return map[rank];
   },
 
   "weaponCategory": (cat) => {
@@ -640,7 +699,7 @@ const converters = {
       "Ranged Weapons, Medieval": "Fernkampf (mittelalterlich)",
       "Ranged Weapons, Modern": "Fernkampf (modern)"
     };
-    return map[cat] ?? cat;
+    return map[cat];
   },
 
   "specialWeaponCategory": (cat) => {
@@ -654,32 +713,34 @@ const converters = {
       "Rocket Launchers & Torpedoes": "Werfer & Torpedos",
       "Vehicular Weapons": "Fahrzeugwaffen"
     };
-    return map[cat] ?? cat;
+    return map[cat];
   },
 
   // Reichweite bei Mächten (system.range): "Sm"/"Smarts" → "Verstand",
-  // "x 2" → "x2" vereinheitlichen.
+  // "x 2"/"x2" → "×2" (Malzeichen wie im deutschen Regelwerk). Unverändertes
+  // liefert undefined (siehe "actionButtons").
   "powerRange": (range) => {
-    if (!range) return range;
-    return range
+    if (!range || typeof range !== 'string') return undefined;
+    const ersetzt = range
       .replace(/Smarts/g, "Verstand")
       .replace(/\bSm\b/g, "Verstand")
-      .replace(/x\s+(\d)/g, "x$1")
+      .replace(/\bx\s*(\d)/g, "×$1")
       .replace(/\bTouch\b/g, "Berührung")
       .replace(/\bSelf\b/g, "Selbst")
       .replace(/\bCone Template\b/g, "Kegelschablone")
       .replace(/Sound/g, "Geräusch")
       .replace(/Silence/g, "Stille");
+    return ersetzt === range ? undefined : ersetzt;
   },
 
   "powerDuration": (duration) => {
-    if (!duration) return duration;
+    if (!duration || typeof duration !== 'string') return undefined;
     const fullMap = {
       "A brief conversation of about five minutes": "Ein kurzes Gespräch von etwa fünf Minuten",
       "Until the end of the victim's next turn": "Bis zum Ende des nächsten Zugs des Opfers",
     };
     if (fullMap[duration]) return fullMap[duration];
-    return duration
+    const ersetzt = duration
       .replace(/\bInstant\b/g, "Sofort")
       .replace(/\bSpecial\b/g, "Speziell")
       .replace(/\bOne Hour\b/g, "Eine Stunde")
@@ -694,6 +755,7 @@ const converters = {
       .replace(/\bSilence\b/g, "Stille")
       .replace(/\bslot\b/g, "Trägheit")
       .replace(/\bspeed\b/g, "Beschleunigung");
+    return ersetzt === duration ? undefined : ersetzt;
   },
 
   // system.actions.trait: der deutsche Wert muss zum Fertigkeits-/Attributnamen
@@ -718,7 +780,7 @@ const converters = {
       "Notice": "Wahrnehmung",
       "Stealth": "Heimlichkeit",
       "Common Knowledge": "Allgemeinwissen",
-      "Academics": "Akademisches Wissen",
+      "Academics": "Geisteswissenschaften",
       "Battle": "Kriegskunst",
       "Boating": "Seefahrt",
       "Driving": "Fahren",
@@ -728,7 +790,7 @@ const converters = {
       "Gambling": "Glücksspiel",
       "Hacking": "Hacken",
       "Occult": "Okkultismus",
-      "Performance": "Auftreten",
+      "Performance": "Darbietung",
       "Piloting": "Pilot",
       "Psionics": "Psionik",
       "Repair": "Reparieren",
@@ -742,7 +804,8 @@ const converters = {
       "Taunt": "Provozieren",
       "Thievery": "Diebeskunst",
       "Weird Science": "Verrückte Wissenschaft",
-      "Agility": "Geschicklichkeit",
+      // Probenname: Das System vergleicht mit seinem eigenen Attributnamen.
+      "Agility": "Geschick",
       "Smarts": "Verstand",
       "Spirit": "Willenskraft",
     };
@@ -772,7 +835,7 @@ const converters = {
       "Notice": "Wahrnehmung",
       "Stealth": "Heimlichkeit",
       "Common Knowledge": "Allgemeinwissen",
-      "Academics": "Akademisches Wissen",
+      "Academics": "Geisteswissenschaften",
       "Battle": "Kriegskunst",
       "Boating": "Seefahrt",
       "Driving": "Fahren",
@@ -782,7 +845,7 @@ const converters = {
       "Gambling": "Glücksspiel",
       "Hacking": "Hacken",
       "Occult": "Okkultismus",
-      "Performance": "Auftreten",
+      "Performance": "Darbietung",
       "Piloting": "Pilot",
       "Psionics": "Psionik",
       "Repair": "Reparieren",
@@ -796,7 +859,8 @@ const converters = {
       "Taunt": "Provozieren",
       "Thievery": "Diebeskunst",
       "Weird Science": "Verrückte Wissenschaft",
-      "Agility": "Geschicklichkeit",
+      // Probenname: Das System vergleicht mit seinem eigenen Attributnamen.
+      "Agility": "Geschick",
       "Smarts": "Verstand",
       "Spirit": "Willenskraft",
     };
@@ -818,13 +882,40 @@ const converters = {
     return Object.keys(patch).length ? patch : undefined;
   },
 
+  // Wie "actionButtons", aber nur in Packs des Grundregelwerks: bei Ausrüstung
+  // bringen andere Module eigene, teils abweichend benannte Aktionen mit.
+  "coreActionButtons": (additional, translation, quelle, kompendium, alle) => {
+    if (!argaCorePack(kompendium)) return undefined;
+    return converters.actionButtons(additional, translation, quelle, kompendium, alle);
+  },
+
+  // Rang, Reichweite und Dauer von Mächten ohne Eintragsdaten (eingebettet in
+  // Akteuren des Bestiariums), nur im Grundregelwerk: Item.power gilt
+  // modulübergreifend, andere Module übersetzen diese Felder selbst.
+  "corePowerRank": (rank, _translation, _quelle, kompendium) => {
+    if (!argaCorePack(kompendium)) return undefined;
+    return converters.powerRank(rank);
+  },
+
+  "corePowerRange": (range, _translation, _quelle, kompendium) => {
+    if (!argaCorePack(kompendium)) return undefined;
+    return converters.powerRange(range);
+  },
+
+  // "Sm" als Dauer steht so in den Originaldaten (Unsichtbarkeit des Lich).
+  "corePowerDuration": (duration, _translation, _quelle, kompendium) => {
+    if (!argaCorePack(kompendium)) return undefined;
+    if (duration === 'Sm') return 'Verstand';
+    return converters.powerDuration(duration);
+  },
+
   "sourceTranslation": (source) => {
     const map = {
       "SWADE Core Rules": "Grundregelwerk",
       "Savage Worlds Adventure Edition": "Grundregelwerk",
       "": ""
     };
-    return map[source] ?? source;
+    return map[source];
   },
 
   // Eintrags-Übersetzung hat Vorrang; wo dieser Converter nichts ändert, gibt
@@ -840,9 +931,9 @@ const converters = {
       "+1 Parry, Reach 1": "Parade +1, Reichweite 1",
       "Parry +1, Reach 1": "Parade +1, Reichweite 1",
       "Parry +1, Reach 1, Two hands": "Parade +1, Reichweite 1, Zweihändig",
-      "Parry −1, Two hands": "Parade −1, Zweihändig",
-      "Parry –1, two hands": "Parade –1, Zweihändig",
-      "Parry -1, Two hands": "Parade −1, Zweihändig",
+      "Parry −1, Two hands": "Parade -1, Zweihändig",
+      "Parry –1, two hands": "Parade -1, Zweihändig",
+      "Parry -1, Two hands": "Parade -1, Zweihändig",
       "Reach 1": "Reichweite 1",
       "Reach 1, Two hands": "Reichweite 1, Zweihändig",
       "Reach 1, two hands": "Reichweite 1, Zweihändig",
@@ -863,16 +954,16 @@ const converters = {
       "A sign of low status or thuggery": "Für arme Schlucker und Kriminelle",
       "Do not count as a weapon for Unarmed Defender": "Zählt nicht als Waffe für die Regel Unbewaffneter Verteidiger.",
       "Black powder weapons are Reload 3.": "Schwarzpulverwaffen haben Nachladen 3.",
-      "Black powder weapons are Reload 3. Treat as Shotgun.": "Schwarzpulverwaffen haben Nachladen 3. Regeln wie Schrotflinten.",
+      "Black powder weapons are Reload 3. Treat as Shotgun.": "Schwarzpulverwaffen haben Nachladen 3. Regeln wie Schrotflinte.",
       "Reload 4. The tight rifling requires four actions to reload instead of the usual three.": "Nachladen 4. Der gezogene Lauf erfordert vier Aktionen zum Nachladen statt der üblichen drei.",
       "Requires a windlass to load. Reload 2": "Wird mit Kurbel gespannt. Nachladen 2.",
       "Str+d6 and Parry +1 attached to rifle, Reach 1, two hands": "Stä+W6 und Parade +1 wenn an einem Gewehr befestigt, Reichweite 1, Zweihändig",
       "Basic tools in handle add +1 to Survival rolls": "Einfache Werkzeuge im Griff, +1 auf Überlebensproben.",
       "AP 2 when charging, Reach 2, only usable in mounted combat": "PB 2 bei Sturmangriff, Reichweite 2, nur einsetzbar im berittenen Kampf",
       "Reach 1. Parry +1 if used two-handed": "Reichweite 1, Parade +1 bei Verwendung mit zwei Händen.",
-      "A shotgun shell on a stick used in melee; must be reloaded with a fresh shell (one action)": "Ein Schrotpatrone an einem Stock, der im Nahkampf verwendet wird; muss mit einer neuen Patrone nachgeladen werden (eine Aktion)",
+      "A shotgun shell on a stick used in melee; must be reloaded with a fresh shell (one action)": "Eine Schrotpatrone an einem Stock, der im Nahkampf verwendet wird; muss mit einer neuen Patrone nachgeladen werden (eine Aktion)",
       "A successful hit means the target is Entangled (see page 98). The net is Hardness 10 and vulnerable only to cutting attacks.": "Bei einem erfolgreichen Treffer ist das Ziel Festgehalten. Das Netz hat Härte 10 und ist nur durch Schnittangriffe zu zerstören.",
-      "−2 to be Noticed if hidden": "−2 auf Wahrnehmungsprobe wenn versteckt.",
+      "−2 to be Noticed if hidden": "-2 auf Wahrnehmungsprobe wenn versteckt.",
       "No Recoil, Overcharge, Cauterize": "Kein Rückstoß, Überladen, Kauterisieren",
       "Laser Battery, Pistol": "Laserbatterie, Pistole",
       "Laser Battery, SMG/Rifle": "Laserbatterie, MP/Gewehr",
@@ -886,6 +977,22 @@ const converters = {
       "SBT, Heavy Weapon": "KFS, Schwere Waffe",
       "LBT": "GFS",
       "LBT, Heavy Weapon.": "GFS, Schwere Waffe.",
+      "Creates an area of smoke in a LBT that obscures vision (–4).": "Erzeugt ein Gebiet voller Rauch in der Größe einer GFS, das die Sicht behindert (-4).",
+      // Ganze Sätze wortgleich mit den „Notizen" der Packs swade-special-weapons
+      // und swade-armor: der Wortersatz unten ließe den Satzrest englisch.
+      "Targets must make a Vigor roll (at –2 with a raise) or be Stunned.": "Ziele müssen eine Konstitutionsprobe ablegen (mit -2 bei einer Steigerung) um nicht @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03stunned0000000]{Betäubt} zu werden.",
+      "MBT, Snapfire. A grenade launcher mounted on the bottom of an assault rifle.": "MFS, Schnellschuss-Malus. Ein Granatwerfer, der unter dem Lauf eines Sturmgewehrs montiert wird.",
+      "MBT, Snapfire. The standard American anti-tank weapon in World War II. Additional warheads weigh 9 lbs and cost $50. WWII price.": "MFS, Schnellschuss-Malus. Die übliche amerikanische Panzerabwehrwaffe im Zweiten Weltkrieg. Zusätzliche Raketen wiegen 4,5 kg und kosten $50. Preis entspricht der Zeit des Zweiten Weltkriegs.",
+      "MBT, Snapfire. Literally, the “tank terror” rocket launcher used by German forces in World War II.": "MFS, Schnellschuss-Malus. Der Raketenwerfer, den deutsche Truppen während des Zweiten Weltkriegs verwendeten.",
+      "MBT, A heavy American anti-tank weapon of the modern era.": "MFS, Eine schwere, amerikanische Panzerabwehrwaffe der Moderne.",
+      "Snapfire. The standard American anti-tank weapon in Vietnam.": "MFS, Schnellschuss-Malus. Die übliche amerikanische Panzerabwehrwaffe in Vietnam.",
+      "Heavy Weapon, AP 5 vs. ½ the vehicle’s Armor value (round up).": "Schwere Waffe, MFS, PB 5 gegen 1/2 der Fahrzeugpanzerung (aufgerundet).",
+      "These deadly anti-personnel mines are designed to pop up into the air and rain shrapnel down from about head-height. Only full overhead cover offers an Armor bonus against such devices. Simply being prone offers no protection from these deadly explosives.": "KFS, Diese tödlichen Antipersonenminen sind darauf ausgelegt, in die Luft zu springen und auf Kopfhöhe Schrapnell zu verschleudern. Nur vollständige Deckung von oben bietet einen Panzerungsbonus gegen diese Apparaturen. Einfach auf dem Boden zu liegen schützt in keiner Weise vor diesen tödlichen Minen.",
+      "Claymores fire a spray of deadly steel balls in a 60° frontal arc. Everyone within 12″ (24 yards) is automatically hit. Roll a die for all other targets up to 50″ (100 yards). Those who get an odd result are also hit.": "Speziell, Claymores feuern einen Regen tödlicher Stahlkugeln in einem vorderen Schussbereich von 60° ab. Jeder innerhalb von 12“ (24 Metern) wird automatisch getroffen. Wirf einen Würfel bei Zielen bis 50“ (100 Metern). Wer ein ungerades Ergebnis erzielt, wird ebenfalls getroffen.",
+      "Light, armored clothing made from complex polymers or advanced ballistic weave.": "Leichte, gepanzerte Kleidung aus komplexen Polymeren oder fortschrittlichem ballistischem Tuch.",
+      "A full suit of armor with boots and gloves.": "Eine vollständige Rüstung mit Stiefeln und Handschuhen.",
+      "–1 to vision-based Notice rolls.": "-1 auf Sicht-basierte Wahrnehmungsproben.",
+      "Bombproof suits aren’t built for flexibility except in the hands, which are uncovered. Agility and related skills that require more than manual dexterity cannot exceed d6 while wearing the suit, and Pace is reduced by 2 (in addition to Minimum Strength penalties).": "Bombenschutzanzüge sind nicht auf Beweglichkeit ausgelegt, außer an den unbedeckten Händen. Geschicklichkeit und verknüpfte Fertigkeiten, die mehr als reine Fingerfertigkeit erfordern, können beim Tragen des Anzugs nicht höher als W6 sein; die Bewegungsweite ist um -2 reduziert (zusätzlich zu Abzügen durch Mindeststärke).",
       "Acts as an Intimidation Test against everyone not in the affected area": "Wird als Einschüchterungstest gegen jedes Ziel außerhalb des Wirkbereichs gehandelt.",
       "Heavy Weapon. A short range, heat-seeking missile fired from an aircraft.": "Schwere Waffe. Eine wärmesuchende Kurzstreckenrakete, die aus einem Flugzeug abgefeuert wird.",
       "Heavy Weapon. A wire-guided missile fired from a portable or vehicle-mounted launcher. Doesn\u2019t require a lock\u2014just a Shooting roll, and can\u2019t be jammed.": "Schwere Waffe. Eine drahtgelenkte Rakete, die aus einem tragbaren oder auf einem Fahrzeug montierten Werfer abgefeuert wird. Erfordert keine Zielerfassung, nur eine Schießenprobe, und kann nicht elektronisch gestört werden.",
@@ -893,14 +1000,18 @@ const converters = {
       "MBT, Heavy Weapon, Reload time is every 5 minutes with a crew of 4.": "MFS, Schwere Waffe, Nachladezeit ist 5 Minuten für eine Mannschaft von 4.",
       "Heavy Weapon. A laser-guided missile fired from a vehicle-mounted launcher.": "Schwere Waffe. Eine lasergelenkte Rakete, die aus einem auf einem Fahrzeug montierten Werfer abgefeuert wird.",
       "Heavy Weapon. A medium range, radar-guided missile fired from an aircraft.": "Schwere Waffe. Eine radargelenkte Mittelstreckenrakete, die aus einem Flugzeug abgefeuert wird.",
+      // Wortgleich mit den „Notizen" des Packs swade-equipment (Kanonenmunition).
+      "24\" path, 2d6 damage, MBT": "24“ Pfad, 2W6 Schaden, MFS",
+      "50/100/200, 3d6+1, AP 4": "50/100/200, 3W6+1, PB 4",
+      "50/100/200, 3d6, MBT": "50/100/200, 3W6, MFS",
       "3× Small Burst Templates": "Drei kleine Flächenschablonen",
       "Scaly hide.": "Schuppenhaut",
       "Small, Medium or Large Blast Template": "Kleine, Mittlere oder Große Flächenschablone",
       "Cone Template": "Kegelschablone",
       "Cone Template, nonlethal damage": "Kegelschablone, Betäubungsschaden",
       "Nonlethal damage": "Betäubungsschaden",
-      "Used by trolls.": "",
       "Small Blast Template": "Kleine Flächenschablone",
+      "Used by trolls.": "Wird von Trollen benutzt.",
       "Uses Shooting. Range 1/2/4. Shots 3 before needing to be recharged for at least two hours. Victims must make a Vigor roll at –2 or be Stunned.": "Verwendet Schießen. FRW 1/2/4. 3 Schuss, dann muss die Waffe mindestens zwei Stunden lang aufgeladen werden. Opfer muss eine Konstitutionsprobe mit -2 ablegen, um nicht Betäubt zu werden.",
       "Use Shooting (or Fighting if engaged). No Range Penalty but max range is 2″ (about 10 feet), Shots 5, victim must make Vigor roll at –2 or be Stunned.": "Verwende Schießen (oder Kämpfen im Nahkampf). Kein Entfernungsabzug, doch maximale Reichweite ist 2“ (4 m), 5 Schuss, Opfer muss eine Konstitutionsprobe mit -2 ablegen, um nicht Betäubt zu werden.",
     };
@@ -921,11 +1032,29 @@ const converters = {
       .replace(/\bMBT\b/g, "MFS")
       .replace(/\bSBT\b/g, "KFS")
       .replace(/\bLBT\b/g, "GFS");
-    return ersetzt === notes ? undefined : ersetzt;
+    if (ersetzt === notes) return undefined;
+    // Bleibt neben den ersetzten Begriffen noch Text stehen, wäre das Ergebnis
+    // halb englisch (Notizen anderer, nicht übersetzter Module) – dann bleibt
+    // die Notiz ganz im Original.
+    const rest = ersetzt
+      .replace(/Zweihändig|Parade|Reichweite|Schwere Waffe|Schnellschuss-Malus|Kauterisieren|Überladen|Kein Rückstoß|PB|MFS|KFS|GFS/g, '')
+      .replace(/[^\p{L}]/gu, '');
+    return rest ? undefined : ersetzt;
+  },
+
+  // Reichweite von Waffen (system.range): meist reine Zahlen ("12/24/48"), die
+  // unverändert bleiben; übersetzt werden nur die wenigen Textangaben.
+  "weaponRange": (range) => {
+    if (!range || typeof range !== 'string') return undefined;
+    return {
+      "Cone Template": "Kegelschablone",
+      "Cone or MBT": "Kegel oder MFS",
+      "24\" path": "24\" Pfad",
+    }[range];
   },
 
   "weaponAmmo": (ammo) => {
-    if (!ammo || typeof ammo !== 'string') return ammo;
+    if (!ammo || typeof ammo !== 'string') return undefined;
     const map = {
       "Arrows/Bolts": "Pfeile/Bolzen",
       "Sling stones": "Schleudersteine",
@@ -953,7 +1082,7 @@ const converters = {
       "Shrapnel Shot (Cannon)": "Schrapnell (Kanone)",
     };
     if (map[ammo]) return map[ammo];
-    return ammo
+    const ersetzt = ammo
       .replace(/\bMagazine\b/g, "Magazin")
       .replace(/\bBullets\b/g, "Patronen")
       .replace(/\bMedium\b/g, "Mittel")
@@ -962,10 +1091,11 @@ const converters = {
       .replace(/\bShotgun Shells\b/g, "Schrotpatronen")
       .replace(/\bArrows\/Bolts\b/g, "Pfeile/Bolzen")
       .replace(/\bLaser Battery\b/g, "Laserbatterie");
+    return ersetzt === ammo ? undefined : ersetzt;
   },
 
   "vehicleSkill": (skill) => {
-    if (!skill || typeof skill !== 'string') return skill;
+    if (!skill || typeof skill !== 'string') return undefined;
     const map = {
       "Driving": "Fahren",
       "Piloting": "Pilot",
@@ -973,25 +1103,74 @@ const converters = {
       "Riding": "Reiten",
       "Electronics": "Elektronik",
     };
-    return map[skill] ?? skill;
+    return map[skill];
   },
 
   "vehicleCategory": (cat) => {
-    if (!cat || typeof cat !== 'string') return cat;
+    if (!cat || typeof cat !== 'string') return undefined;
+    // Einheitlich "Gattung (Zusatz)", damit Zusammengehöriges in Auswahllisten
+    // untereinander steht. "Civilian" enthält nur Flugzeuge.
     const map = {
-      "Civilian": "Zivil",
-      "Civilian Vehicles": "Zivilfahrzeuge",
-      "Futuristic Military Vehicles": "Futuristische Militärfahrzeuge",
-      "Modern Military Aircraft": "Moderne Militärflugzeuge",
+      "Civilian": "Flugzeuge (zivil)",
+      "Civilian Vehicles": "Fahrzeuge (zivil)",
+      "Futuristic Military Vehicles": "Militärfahrzeuge (futuristisch)",
+      "Modern Military Aircraft": "Militärflugzeuge (modern)",
       "Watercraft": "Wasserfahrzeuge",
       "World War II Military Aircraft": "Militärflugzeuge (2. Weltkrieg)",
       "World War II Military Vehicles": "Militärfahrzeuge (2. Weltkrieg)",
     };
-    return map[cat] ?? cat;
+    return map[cat];
   },
 
-  "grantsTranslation": (original, translation) => {
-    if (!Array.isArray(original)) return original;
+  // Array-Feld: mergeObject ersetzt es als Ganzes. Die Zuordnung gilt für alle
+  // Item-Typen und damit auch in Packs fremder Module; dort bleibt das Feld
+  // deren Convertern überlassen.
+  "grantsTranslation": (original, translation, _quelle, kompendium) => {
+    if (!Array.isArray(original)) return undefined;
+    if (!argaCorePack(kompendium)) return undefined;
+    // Beschriftung des Verweises (`grants[].name`), nach dem englischen
+    // Wortlaut: Sie weicht teils vom Namen des verliehenen Items ab.
+    const labelMap = {
+      "Adaptable": "Anpassungsfähig",
+      "All Thumbs": "Zwei linke Hände",
+      "Ancestral Enemy": "Volksfeind",
+      "Ancestral Enemy (Demons & Devils)": "Volksfeind (Dämonen & Teufel)",
+      "Aquatic": "Wasserwesen/Amphibisches Wesen",
+      "Arcane Background (Miracles)": "Arkaner Hintergrund (Wunder)",
+      "Armor +2": "Panzerung +2",
+      "Bite": "Biss",
+      "Bloodthirsty": "Blutrünstig",
+      "Can't Swim": "Nichtschwimmer",
+      "Champions": "Auserwählter",
+      "Claws": "Klauen",
+      "Construct": "Konstrukt",
+      "Dependency": "Abhängigkeit",
+      "Double Tap": "Doppelschuss",
+      "Environmental Weakness": "Anfälligkeit für Naturgewalten",
+      "Faith": "Glaube",
+      "Fear Action": "Furchterregend",
+      "Flight": "Fliegen",
+      "Frail": "Zerbrechlich",
+      "Frenzy": "Schneller Angriff",
+      "Heritage": "Erbe",
+      "Improved Frenzy": "Blitzschneller Angriff",
+      "Jack of All Trades Action": "Alleskönner",
+      "Keen Senses": "Scharfe Sinne",
+      "Low Light Vision": "Nachtsicht",
+      "Luck": "Glück",
+      "Natural Bite": "Biss",
+      "Outsider": "Außenseiter",
+      "Outsider (Major)": "Außenseiter (Schwer)",
+      "Pacifist (Major)": "Pazifist (Schwer)",
+      "Poison Action": "Gift",
+      "Rabble Rouser Action": "Aufwiegler",
+      "Reduced Pace": "Verringerte Bewegungsweite",
+      "Size -1": "Größe -1",
+      "Toughness": "Robustheit",
+      "Vow": "Schwur",
+      "Vow - Protect Humanity": "Schwur – Die Menschheit beschützen",
+      "Work the Room Action": "Rampensau",
+    };
     const nameMap = {
       "Champions": "Auserwählter",
       "Vow - Protect Humanity": "Schwur – Die Menschheit beschützen",
@@ -1032,7 +1211,10 @@ const converters = {
       if (grant?.mutation && typeof grant.mutation.name === 'string' && nameMap[grant.mutation.name] != null) {
         grant.mutation.name = nameMap[grant.mutation.name];
       }
-      const de = (translation && typeof translation === 'object') ? translation[grant?.name] : null;
+      // Die Eintrags-Übersetzung ist nach der englischen Beschriftung geschlüsselt.
+      const enLabel = grant?.name;
+      if (typeof enLabel === 'string' && labelMap[enLabel] != null) grant.name = labelMap[enLabel];
+      const de = (translation && typeof translation === 'object') ? translation[enLabel] : null;
       if (de == null) continue;
       grant.mutation = grant.mutation || {};
       const ag = grant.mutation.flags?.['swade-core-rules'];
@@ -1047,11 +1229,12 @@ const converters = {
         }
       }
     }
-    return result;
+    // Nichts übersetzt → `undefined` statt einer Vollkopie (siehe "actionButtons").
+    return JSON.stringify(result) === JSON.stringify(original) ? undefined : result;
   },
 
   "choiceSetsTranslation": (original) => {
-    if (!Array.isArray(original)) return original;
+    if (!Array.isArray(original)) return undefined;
     const titleMap = {
       "Choose Flight Pace.": "Bewegungsweite (Fliegen) wählen",
       "Aquatic or Semi-Aquatic - Choose one.": "Wähle die Art des Aquarianers:",
@@ -1383,6 +1566,8 @@ const converters = {
 // die übersetzten Fertigkeiten erhalten.
 Hooks.once('ready', () => {
   if (!argaActive()) return;
+  // Welt-Einstellung: Schreiben ist dem Spielleiter vorbehalten.
+  if (!game.user?.isGM) return;
   const current = game.settings.get('swade', 'coreSkillsCompendium');
   if (current !== 'swade-core-rules.swade-skills') {
     game.settings.set('swade', 'coreSkillsCompendium', 'swade-core-rules.swade-skills');
@@ -1451,6 +1636,7 @@ Hooks.once('babele.init', (babele) => {
       notes: { path: 'system.notes', converter: 'weaponNotes' },
       actions: { path: 'system.actions.additional', converter: 'actionButtons' },
       trait: { path: 'system.actions.trait', converter: 'actionTrait' },
+      coreWeaponRange: { path: 'system.range', converter: 'weaponRange' },
     },
   });
 
@@ -1459,13 +1645,18 @@ Hooks.once('babele.init', (babele) => {
   babele.registerMapping({
     'Item.skill':     { description: 'system.description' },
     'Item.ability':   { description: 'system.description' },
-    'Item.gear':      { description: 'system.description' },
+    // Eigener Feldname: ein gleichnamiges Feld verdrängte das Pack-Feld
+    // "actions" fremder Module.
+    'Item.gear': {
+      description: 'system.description',
+      coreGearActions: { path: 'system.actions.additional', converter: 'coreActionButtons' },
+    },
     'Item.hindrance': { description: 'system.description' },
     // Schild-Items führen ihre Beschreibung wie Rüstungen als String unter
     // system.description, nicht unter .value.
     'Item.shield': {
       description: 'system.description',
-      actions: { path: 'system.actions.additional', converter: 'actionButtons' },
+      coreShieldActions: { path: 'system.actions.additional', converter: 'actionButtons' },
     },
     'Item.armor': {
       description: 'system.description',
@@ -1474,6 +1665,10 @@ Hooks.once('babele.init', (babele) => {
     'Item.action': {
       description: 'system.description',
       actions: { path: 'system.actions.additional', converter: 'actionButtons' },
+      // Eigener Feldname: ein gleichnamiges Feld verdrängte das Pack-Feld
+      // "trait" fremder Module.
+      coreActionTrait: { path: 'system.actions.trait', converter: 'actionTrait' },
+      coreActionCategory: { path: 'system.category', converter: 'coreActionCategory' },
     },
     'Item.edge': {
       description: 'system.description',
@@ -1485,15 +1680,29 @@ Hooks.once('babele.init', (babele) => {
       // Feldname wie in swade-powers.json, damit vorhandene Eintrags-
       // Übersetzungen weiter greifen.
       'Ausprägung': { path: 'system.trapping', converter: 'powerTrapping' },
+      // Eigene Feldnamen: gleichnamige Felder anderer Module verdrängten sich
+      // gegenseitig.
+      coreRank: { path: 'system.rank', converter: 'corePowerRank' },
+      coreRange: { path: 'system.range', converter: 'corePowerRange' },
+      coreDuration: { path: 'system.duration', converter: 'corePowerDuration' },
     },
   });
 
-  // Verbrauchsgegenstände: Beschreibung als String unter system.description,
-  // dazu die gespeicherten Ladungsnamen über den chargeNames-Converter.
+  // Verbrauchsgegenstände: Beschreibung als String unter system.description.
   babele.registerMapping({
     'Item.consumable': {
       description: 'system.description',
-      charges: { path: 'system.charges.charges', converter: 'chargeNames' },
+    },
+  });
+
+  // Ladungsnamen: SWADE legt bei jedem Item-Typ einen Eintrag "Charges" an.
+  babele.registerMapping({
+    Item: {
+      coreCharges: { path: 'system.charges.charges', converter: 'chargeNames' },
+      // Feldname wie in swade-races.json: Babele führt gleichnamige Felder
+      // zusammen, die Eintrags-Übersetzungen des Packs greifen dort weiter. Ein
+      // Feld "grants" verdrängte das gleichnamige Pack-Feld fremder Module.
+      coreGrants: { path: 'system.grants', converter: 'grantsTranslation' },
     },
   });
 
@@ -1606,8 +1815,8 @@ const effectTranslations = {
   "Spear Parry +1 (if used 2 handed)": "Parade +1 (beidhändig)",
   "Armor (+2)": "Panzerung (+2)",
   "Toughness (+2)": "Robustheit (+2)",
-  "Blind (-2)": "Geblendet (−2)",
-  "Blind (-4)": "Geblendet (−4)",
+  "Blind (-2)": "Geblendet (-2)",
+  "Blind (-4)": "Geblendet (-4)",
   "Numb (1 point)": "Abschwächen (1 Punkt)",
   "Numb (2 points)": "Abschwächen (2 Punkte)",
   "Pace x 2": "Bewegungsweite x2",
@@ -1630,11 +1839,20 @@ const effectNamePatterns = sortedEffectKeys.map((en) => ({
 // Standard: Ein Textknoten wird nur ersetzt, wenn sein Inhalt EXAKT ein
 // Tabellenname ist – zusammengesetzte Namen fremder Module blieben sonst halb
 // übersetzt. imFliesstext=true (Chat): Ersatz an Wortgrenzen mitten im Satz.
-function translateEffectNames(htmlEl, { imFliesstext = false } = {}) {
+// Text in einem geöffneten Editor gehört dem Nutzer: Ein Ersatz dort würde
+// beim Speichern übernommen.
+function argaImEditor(node) {
+  return !!node?.parentElement?.closest('[contenteditable="true"], .ProseMirror');
+}
+
+// ausser: CSS-Selektor für Bereiche, die unberührt bleiben.
+function translateEffectNames(htmlEl, { imFliesstext = false, ausser = null } = {}) {
   if (!htmlEl) return;
   const walker = document.createTreeWalker(htmlEl, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
+    if (ausser && node.parentElement?.closest(ausser)) continue;
+    if (argaImEditor(node)) continue;
     if (imFliesstext) {
       for (const p of effectNamePatterns) {
         const neu = node.textContent.replace(p.regex, p.de);
@@ -1698,8 +1916,28 @@ function translateEffectDescriptions(htmlEl) {
 Hooks.on('renderChatMessageHTML', (message, html) => {
   if (!argaActive()) return;
   if (!sortedEffectKeys.length) return;
-  applyEffectNamesScoped(html, { imFliesstext: true });
+  // Die Beschreibung auf der Item-Karte ist fremder Fließtext; dort träfe der
+  // Ersatz Alltagswörter wie "Small" oder "Speed".
+  applyEffectNamesScoped(html, { imFliesstext: true, ausser: '.item-card .card-content' });
   translateEffectDescriptions(html);
+});
+
+// Die Kopfzeile eines Items setzt das System aus Einzelstücken zusammen:
+// „Handicap ( Leicht/Schwer )". Ohne die Innenabstände bricht der Browser
+// nicht mehr hinter der öffnenden Klammer um.
+Hooks.on('renderDocumentSheetV2', (app, html) => {
+  if (!argaActive()) return;
+  const doc = app?.document ?? app?.object;
+  if (doc?.documentName !== 'Item') return;
+  const root = html instanceof HTMLElement ? html
+             : html?.[0] instanceof HTMLElement ? html[0]
+             : app?.element instanceof HTMLElement ? app.element
+             : null;
+  const typ = root?.querySelector('span.item-detail.type');
+  if (!typ || typ.children.length) return;
+  const alt = typ.textContent;
+  const neu = alt.replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
+  if (neu !== alt) typ.textContent = neu;
 });
 
 Hooks.on('renderDocumentSheetV2', (app, html) => {
@@ -1743,6 +1981,66 @@ Hooks.on('renderDocumentSheetV2', (app, html) => {
   }
 });
 
+// Voraussetzungen setzt das System als Text zusammen und schreibt den Würfel
+// fest als "d8+" ("Willenskraft d8+"); im Deutschen heißt er "W8+". Betrifft
+// Chatkarte, Talentbogen und Inhaltsübersicht.
+Hooks.once('setup', () => {
+  if (!argaActive()) return;
+  const proto = globalThis.swade?.data?.fields?.RequirementsField?.prototype;
+  const original = proto?.toString;
+  if (typeof original !== 'function') return;
+  proto.toString = function (...args) {
+    const text = original.apply(this, args);
+    if (typeof text !== 'string' || !['attribute', 'skill'].includes(this.type)) return text;
+    return text.replace(/ d(\d[^\s]*)\+$/, ' W$1+');
+  };
+});
+
+// Fahrzeuge führen die Fahrfertigkeit unter dem englischen Namen ("Driving").
+// Manöverprobe und Parade des Fahrzeugs suchen beim Fahrer eine Fertigkeit mit
+// genau diesem Namen; "Fahren" bliebe unerkannt und es würde ungeübt
+// gewürfelt. Gleiche Fertigkeiten tragen dieselbe swid ("driving"), darüber
+// wird die Fertigkeit des Fahrers ersatzweise gefunden.
+function argaFahrfertigkeit(actor, name) {
+  if (typeof name !== 'string' || !name) return null;
+  const skills = actor?.itemTypes?.skill ?? [];
+  if (skills.some((s) => s.name === name)) return null;
+  const swid = name.slugify({ strict: true });
+  return skills.find((s) => s.system?.swid === swid) ?? null;
+}
+
+Hooks.once('setup', () => {
+  if (!argaActive()) return;
+  const proto = CONFIG.Actor.dataModels?.vehicle?.prototype;
+  if (!proto) return;
+
+  const manoever = proto.rollManeuverCheck;
+  if (typeof manoever === 'function') {
+    proto.rollManeuverCheck = function (actor = this.operator) {
+      const driver = this.driver;
+      const ersatz = argaFahrfertigkeit(actor, driver?.skill || driver?.skillAlternative);
+      if (!ersatz) return manoever.call(this, actor);
+      // Der Name wird nur bis zur Suche des Systems getauscht; sie läuft
+      // synchron vor dem ersten await.
+      const vorher = driver.skill;
+      driver.skill = ersatz.name;
+      try { return manoever.call(this, actor); } finally { driver.skill = vorher; }
+    };
+  }
+
+  const parade = proto.getParryBaseSkill;
+  if (typeof parade === 'function') {
+    proto.getParryBaseSkill = function (...args) {
+      const treffer = parade.apply(this, args);
+      if (treffer) return treffer;
+      const fahrer = this.operator;
+      return argaFahrfertigkeit(fahrer, this.driver?.skill)
+        ?? argaFahrfertigkeit(fahrer, this.driver?.skillAlternative)
+        ?? undefined;
+    };
+  }
+});
+
 Hooks.on('renderActiveEffectConfig', (app, html) => {
   if (!argaActive()) return;
   const htmlEl = html instanceof jQuery ? html[0] : html;
@@ -1753,9 +2051,18 @@ Hooks.on('renderActiveEffectConfig', (app, html) => {
     nameInput.value = effectTranslations[nameInput.value];
   }
 
+  // Den Fenstertitel ("Aktiver Effekt: <Name>") setzt Foundry aus dem
+  // Dokumentnamen; er liegt außerhalb des Inhaltsbereichs.
+  const titelEl = app.element?.querySelector?.('.window-header .window-title');
+  const enName = app.document?.name;
+  const deName = effectTranslations[enName];
+  if (titelEl && deName && titelEl.textContent.includes(enName)) {
+    titelEl.textContent = titelEl.textContent.replace(enName, deName);
+  }
+
   const effectName = app.document?.name;
   const effectId = app.document?.id;
-  const descHtml = resolveEffectDescription(effectId, effectName);
+  const descHtml = resolveEffectDescription(effectId, effectName, app.document?.parent);
   setTimeout(() => {
     const pm = htmlEl.querySelector('.ProseMirror, .editor-content.ProseMirror, div[contenteditable="true"].ProseMirror');
     if (!pm || pm.dataset.translated) return;
@@ -1768,104 +2075,104 @@ Hooks.on('renderActiveEffectConfig', (app, html) => {
 });
 
 const effectDescriptionsByID = {
-  "7MiYdn0XeVCiUFQu": "<p>Verringert den Abzug des Empfängers durch Wunden und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung} um eins, bei einer Steigerung um zwei. Ein Entkräfteter (-2) Held mit drei Wunden (-3) verringert beispielsweise seinen Gesamtnachteil von -5 bei einem Erfolg auf -4, bei einer Steigerung auf -3. Dieser Effekt hält eine Stunde lang an. Er entfernt nicht die Wunden oder die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung}, sondern erlaubt dem Empfänger lediglich, die Abzüge zu ignorieren. Wenn das Ziel durch Wunden oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung} Ausgeschaltet wird, ist es trotzdem wie üblich Ausgeschaltet.</p>",
-  "6Ix2kFqUUaf2mMVo": "<p>Verringert den Abzug des Empfängers durch Wunden und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung} um eins, bei einer Steigerung um zwei. Ein Entkräfteter (-2) Held mit drei Wunden (-3) verringert beispielsweise seinen Gesamtnachteil von -5 bei einem Erfolg auf -4, bei einer Steigerung auf -3. Dieser Effekt hält eine Stunde lang an. Er entfernt nicht die Wunden oder die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung}, sondern erlaubt dem Empfänger lediglich, die Abzüge zu ignorieren. Wenn das Ziel durch Wunden oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung} Ausgeschaltet wird, ist es trotzdem wie üblich Ausgeschaltet.</p>",
-  "GymyTzQpByx2blGD": "<p>Ein Erfolg bedeutet, dass das Opfer –2 auf alle Aktionen erleidet, die Sicht erfordern, oder –4 bei einer Steigerung. Das Opfer versucht, den Effekt am Ende seiner folgenden Züge automatisch (als freie Aktion) mit einer Konstitutionsprobe abzuschütteln. Ein Erfolg hebt 2 Punkte Abzüge auf, eine Steigerung beendet den Effekt sofort.</p>",
-  "N3mKRqKW4Nl6VEb2": "<p>Ein Erfolg bedeutet, dass das Opfer –2 auf alle Aktionen erleidet, die Sicht erfordern, oder –4 bei einer Steigerung. Das Opfer versucht, den Effekt am Ende seiner folgenden Züge automatisch (als freie Aktion) mit einer Konstitutionsprobe abzuschütteln. Ein Erfolg hebt 2 Punkte Abzüge auf, eine Steigerung beendet den Effekt sofort.</p>",
-  "Cozm4EhOsLHu81hH": "<p>Ein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Erfolg} bei Beschleunigen verdoppelt die Entfernung, die sich das Ziel @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{bewegen} kann (Grundbewegungsweite und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprinten}). Bei einer @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#steigerungen]{Steigerung} ignoriert der Charakter außerdem den Abzug von -2 fürs Sprinten.</p>",
-  "GMhfERXYVbrjQhhk": "<div class=\"swade-core\">\n<p>Der Charakter wurde privilegiert geboren oder stieg später im Leben im Stand auf. Er könnte Geld haben oder auch nicht (siehe die Talente @UUID[Compendium.swade-core-rules.swade-edges.Item.vNDguZFqPlgMo5qx]{Reich} und @UUID[Compendium.swade-core-rules.swade-edges.Item.KIXfH0MyiHVIDHrq]{Stinkreich}), aber auf jeden Fall bewegt er sich in der Elite der sozialen Kreise des Settings. Aristokraten addieren +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden}, wenn sie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04networking0000]{Informationsbeschaffung} bei der örtlichen Elite, Industriellen, Adeligen oder anderen Aristokraten betreiben. Sie addieren außerdem +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.su7eyijoB0RFpRB1]{Allgemeinwissen}, wenn es um die Etikette der Oberschicht, Stammbäume und Heraldik oder lokale Gerüchte über andere Vertreter ihres Standes geht.</p>\n</div>",
-  "0OuAJRtfLz4tPcml": "<div class=\"swade-core\">\n<p>Es ist kein Geheimnis, dass Leute hilfsbereiter sind, wenn sie ihr Gegenüber körperlich anziehend finden. Dein Charakter addiert +1 auf Würfe mit @UUID[Compendium.swade-core-rules.swade-skills.Item.UVdSzNvdAPmGk0iO]{Darbietung} und @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden}, wenn das Ziel ihn generell anziehend findet (in Bezug auf Geschlecht, Spezies und so weiter).</p>\n</div>",
+  "7MiYdn0XeVCiUFQu": "<p>Verringert den Abzug des Empfängers durch <em>Wunden</em> und <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung}</em> um eins, bei einer Steigerung um zwei. Ein <em>Entkräfteter</em> (-2) Held mit drei <em>Wunden</em> (-3) verringert beispielsweise seinen Gesamtnachteil von -5 bei einem Erfolg auf -4, bei einer Steigerung auf -3. Dieser Effekt hält eine Stunde lang an. Er entfernt nicht die <em>Wunden</em> oder die <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung}</em>, sondern erlaubt dem Empfänger lediglich, die Abzüge zu ignorieren. Wenn das Ziel durch <em>Wunden</em> oder <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung} Ausgeschaltet</em> wird, ist es trotzdem wie üblich <em>Ausgeschaltet</em>.</p>",
+  "6Ix2kFqUUaf2mMVo": "<p>Verringert den Abzug des Empfängers durch <em>Wunden</em> und <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung}</em> um eins, bei einer Steigerung um zwei. Ein <em>Entkräfteter</em> (-2) Held mit drei <em>Wunden</em> (-3) verringert beispielsweise seinen Gesamtnachteil von -5 bei einem Erfolg auf -4, bei einer Steigerung auf -3. Dieser Effekt hält eine Stunde lang an. Er entfernt nicht die <em>Wunden</em> oder die <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung}</em>, sondern erlaubt dem Empfänger lediglich, die Abzüge zu ignorieren. Wenn das Ziel durch <em>Wunden</em> oder <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung} Ausgeschaltet</em> wird, ist es trotzdem wie üblich <em>Ausgeschaltet</em>.</p>",
+  "GymyTzQpByx2blGD": "<div class=\"swade-core\">\n<p>Ein Erfolg bedeutet, dass das Opfer -2 auf alle @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actions0000000]{Aktionen} erleidet, die Sicht erfordern, oder -4 bei einer @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#steigerungen]{Steigerung}.</p>\n<p>Das Opfer versucht den Effekt am Ende seiner folgenden Züge automatisch (als freie Aktion) mit einer Konstitutionsprobe abzuschütteln. Ein Erfolg hebt 2 Punkte Abzüge auf, eine Steigerung beendet den Effekt sofort.</p>\n</div>",
+  "N3mKRqKW4Nl6VEb2": "<div class=\"swade-core\">\n<p>Ein Erfolg bedeutet, dass das Opfer -2 auf alle @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actions0000000]{Aktionen} erleidet, die Sicht erfordern, oder -4 bei einer @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#steigerungen]{Steigerung}.</p>\n<p>Das Opfer versucht den Effekt am Ende seiner folgenden Züge automatisch (als freie Aktion) mit einer Konstitutionsprobe abzuschütteln. Ein Erfolg hebt 2 Punkte Abzüge auf, eine Steigerung beendet den Effekt sofort.</p>\n</div>",
+  "Cozm4EhOsLHu81hH": "<p>Ein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Erfolg} bei <em>Beschleunigen</em> verdoppelt die Entfernung, die sich das Ziel @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{bewegen} kann (Grundbewegungsweite und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprinten}). Bei einer @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#steigerungen]{Steigerung} ignoriert der Charakter außerdem den Abzug von -2 fürs Sprinten.</p>",
+  "GMhfERXYVbrjQhhk": "<div class=\"swade-core\">\n<p>Der Charakter wurde privilegiert geboren oder stieg später im Leben im Stand auf. Er könnte Geld haben oder auch nicht (siehe die Talente <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.vNDguZFqPlgMo5qx]{Reich}</em> und <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.KIXfH0MyiHVIDHrq]{Stinkreich}</em>), aber auf jeden Fall bewegt er sich in der Elite der sozialen Kreise des Settings. Aristokraten addieren +2 auf <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden}</em>, wenn sie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04networking0000]{Informationsbeschaffung} bei der örtlichen Elite, Industriellen, Adeligen oder anderen Aristokraten betreiben. Sie addieren außerdem +2 auf <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.su7eyijoB0RFpRB1]{Allgemeinwissen}</em>, wenn es um die Etikette der Oberschicht, Stammbäume und Heraldik oder lokale Gerüchte über andere Vertreter ihres Standes geht.</p>\n</div>",
+  "0OuAJRtfLz4tPcml": "<div class=\"swade-core\">\n<p>Es ist kein Geheimnis, dass Leute hilfsbereiter sind, wenn sie ihr Gegenüber körperlich anziehend finden. Dein Charakter addiert +1 auf Würfe mit <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.UVdSzNvdAPmGk0iO]{Darbietung}</em> und <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden}</em>, wenn das Ziel ihn generell anziehend findet (in Bezug auf Geschlecht, Spezies und so weiter).</p>\n</div>",
   "ABtO3YvOlRpVCogF": "<div class=\"swade-core\">\n<p>Dem Helden entgeht nicht viel. Er ist sehr aufmerksam und scharfsinnig und addiert +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmungsproben}, wenn er die Welt, die ihn umgibt, hören, sehen oder anderweitig wahrnehmen möchte.</p>\n</div>",
-  "UPNflRrXTEIheOjV": "<div class=\"swade-core\">\n<p>Auserwählte sind heilige (oder unheilige) Männer und Frauen, die auserkoren wurden, für eine Gottheit oder Religion zu kämpfen. Die meisten sind fromme Seelen und bereit, ihr Leben für eine größere Sache zu opfern, doch einige wurden vielleicht in die Rolle hineingeboren und folgen ihrem Pfad eher zögerlich.</p> <p>Auserwählte bekämpfen die Kräfte der Dunkelheit (oder des Lichts). Sie addieren +2 @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03dealingdamag00]{Schaden}, wenn sie übernatürlich böse (oder gute, wenn sie böse sind) Kreaturen angreifen. Der Bonus gilt auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03areaeffectat00]{Flächenschaden}, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Fernkampfangriffe}, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor05powers.JournalEntryPage.05powers00000000]{Mächte}, etc.</p> <p>Die SL muss entscheiden, auf welche Feinde dieser Bonus gilt, doch grundsätzlich sind es alle bösen (oder guten!) Kreaturen, die aus Magie entstanden sind oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06bestiary000000]{übernatürliche&nbsp;Fähigkeiten} haben.</p>\n</div>",
-  "PXxjFEmzs6bD1Chi": "<div class=\"swade-core\">\n<p>Dein Krieger ist mit der linken Hand so geschickt wie mit der rechten. Er ignoriert den Abzug für @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03offhandattac00]{Angriffe mit der falschen Hand}. Wenn beidhändige Charaktere in jeder Hand eine Waffe halten, dürfen sie die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Angriffe}-Boni beider Waffen addieren (wenn beide einen haben).</p>\n</div>",
-  "1UkpIwduU7EtkEGz": "<div class=\"swade-core\">\n<p>Berserker werden wild und fast unkontrollierbar, wenn der &bdquo;rote Zorn&ldquo; sie ergreift, doch ihr Zorn macht sie auch zu tödlichen Mordmaschinen! Unmittelbar nachdem er eine Wunde erlitten hat oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen} wurde (nur durch körperlichen Schaden), muss dein Held eine Verstandsprobe würfeln, um nicht in den Berserkerrausch zu verfallen. Er kann sich entscheiden die Probe freiwillig nicht zu schaffen, wenn er möchte.</p> <p>Der Berserkerrausch hat folgende Auswirkungen:</p> <ul> <li>WUT: Der Stärkewert des Charakters steigt um einen Würfeltyp und alle Angriffe müssen als @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildattack0000]{Rücksichtslose Angriffe} ausgeführt werden. Er kann keine Fertigkeiten verwenden, die einen klaren Verstand oder Konzentration erfordern (Entscheidung der SL). Er könnte beispielsweise durchaus Drohungen brüllen und somit @UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern} verwenden.</li> <li>ZORNIG: Adrenalin und Zorn treiben die Muskeln des Berserkers an, wodurch er +2 @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} erhält. Er ignoriert eine Stufe Wundabzüge (dies ist kumulativ mit anderen Fähigkeiten, die Wundabzüge verringern).</li> <li>UNGEZÜGELTE UNVORSICHTIGKEIT: Immer wenn der Berserker einen Kritischen Fehlschlag bei einer @UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfenprobe} erzielt, trifft er ein zufälliges Ziel in @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reach000000000]{Reichweite} seines Angriffs (nicht das eigentliche Ziel), egal ob Freund oder Feind. Wenn es keine passenden Ziele gibt, geht der Schlag einfach ins Leere, zertrümmert Gegenstände in der Umgebung oder etwas in der Art.</li> </ul> <p><span class=\"fontstyle0\">Nach fünf durchgehenden Runden des Berserkerzorns erleidet der Held eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfungsstufe}. Nach zehn Runden erleidet er weitere Stufe Erschöpfung, und der Zorn endet. Er kann seinen Zorn auch jederzeit bewusst abbrechen, indem er eine Verstandsprobe mit -2 ablegt (dies ist eine freie Aktion, und macht es möglich, die Erschöpfung zu umgehen, wenn es dem Charakter gelingt, den Zorn zu beenden, ehe sie verursacht wird!). Beginne neu damit, Runden zu zählen, wenn er wieder in Berserkerrausch verfällt, selbst wenn es im selben Kampf ist.</span></p>\n</div>",
-  "lQ74CgjO4vUv7TQx": "<div class=\"swade-core\">\n<p>Dein Held hat auf die harte Tour gelernt Nahkampfangriffe abzuwehren. Erhöhe seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade} um 1, und der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03gangingup00000]{Überzahlbonus} wird gegen ihn um 1 verringert.</p>\n</div>",
-  "9NydTG76la7m1eTA": "<div class=\"swade-core\">\n<p>Die Kampfkunstausbildung deines Helden geht über die Norm hinaus und fällt in den Bereich des Mystischen. Zu Beginn einer jeden Kampfbegegnung erhält er einen Chi-Punkt, den er ausgeben kann, um eines der folgenden Dinge zu tun:</p> <ul> <li>Er kann einen misslungenen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Angriff} (sogar einen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#kritischer-fehlschlag]{Kritischen Fehlschlag}) neu würfeln.</li> <li>Er kann seinen Gegner einen Angriff gegen sich neu würfeln lassen.</li> <li>Er kann +W6 auf den Schaden eines erfolgreichen @UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}-Angriffs addieren, den er mit seinen Händen, Füßen, Klauen oder anderen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03naturalweapo00]{natürlichen Waffen} ausgeführt hat.</li> </ul> <p>Nicht verbrauchtes Chi geht am Ende der Kampfbegegnung verloren.</p>\n</div>",
-  "NSXoFUpev9UOXq5b": "<div class=\"swade-core\">\n<p>Diebe sind spezialisiert auf Täuschung, Verrat und Akrobatik. Sie sind unabdingbar, wenn es gilt Fallen zu entdecken, Wände zu erklimmen und Schlösser zu knacken.</p> <p>Diebe wissen, wie sie Vorsprünge an Wänden und Fenstersimsen verwenden können, um die höchsten Gebäude zu erklimmen und wie Katzen durch Straßen und Gassen zu huschen. Sie addieren +1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikproben}, um in urbanen Gebieten zu klettern.</p> <p>Diebe wissen auch, wie man sich in der Dunkelheit zwischen Straßenlaternen bewegt, und addieren +1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.bFaYnzftXwQ9p4Si]{Heimlichkeitsproben} in urbanen Umgebungen. Außerdem sind diese Schurken, was kaum überrascht, sehr geschickt, wenn es um @UUID[Compendium.swade-core-rules.swade-skills.Item.RiG6qQrQoXtw3tvF]{Diebeskunst} geht, und addieren in allen Umständen +1 auf entsprechende Proben.</p>\n</div>",
-  "CJgSKeLop8G2Awfa": "<div class=\"swade-core\">\n<p>Wie Rampensau, doch kann der Held bei bis zu zwei @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03support0000000]{Unterstützen}-Aktionen in einem Zug einen zusätzlichen Charakter unterstützen.</p>\n</div>",
-  "3ApraUkQKIqc2F4k": "<div class=\"swade-core\">\n<p>Der Held kann auch extreme Treffer abschütteln. Er addiert +2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03soakrolls00000]{Schaden wegstecken} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03thedrop0000000]{K.O.-Schläge} Konstitutionsproben, um&nbsp; zu vermeiden.</p>\n</div>",
-  "u7paWxVTE24pTFzq": "<div class=\"swade-core\">\n<p>Der Held kann auch extreme Treffer abschütteln. Er addiert +2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03soakrolls00000]{Schaden wegstecken} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03thedrop0000000]{K.O.-Schläge} Konstitutionsproben, um&nbsp; zu vermeiden.</p>\n</div>",
-  "9kFbhzHWhmnywHRy": "<div class=\"swade-core\">\n<p>Elan bedeutet Begeisterung oder Wille. Wer dieses Talent hat, läuft zur Höchstform auf, wenn es hart auf hart kommt. Wenn du einen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Benny} ausgibst, um eine Eigenschaftsprobe zu wiederholen, addiere +2 auf das Gesamtergebnis. Der Bonus gilt nur auf den wiederholten Wurf. Er gilt nicht für @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03dealingdamag00]{Schadenswürfe} (da sie keine Eigenschaftsproben sind), und auch nicht beim @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03soakrolls00000]{Schaden wegstecken}, wenn du nicht <em>noch einen</em> Benny verwendest, um die Konstitutionsprobe zu wiederholen.</p>\n</div>",
+  "UPNflRrXTEIheOjV": "<div class=\"swade-core\">\n<p>Auserwählte sind heilige (oder unheilige) Männer und Frauen, die auserkoren wurden, für eine Gottheit oder Religion zu kämpfen. Die meisten sind fromme Seelen und bereit, ihr Leben für eine größere Sache zu opfern, doch einige wurden vielleicht in die Rolle hineingeboren und folgen ihrem Pfad eher zögerlich.</p> <p>Auserwählte bekämpfen die Mächte der Dunkelheit (oder des Lichts). Sie addieren +2 @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03dealingdamag00]{Schaden}, wenn sie übernatürlich böse (oder gute, wenn sie böse sind) Kreaturen angreifen. Der Bonus gilt auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03areaeffectat00]{Flächenschaden}, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Fernkampfangriffe}, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor05powers.JournalEntryPage.05powers00000000]{Mächte} etc.</p> <p>Die SL muss entscheiden, auf welche Feinde dieser Bonus gilt, doch grundsätzlich sind es alle bösen (oder guten!) Kreaturen, die aus Magie entstanden sind oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06bestiary000000]{übernatürliche&nbsp;Fähigkeiten} haben.</p>\n</div>",
+  "PXxjFEmzs6bD1Chi": "<div class=\"swade-core\">\n<p>Dein Krieger ist mit der linken Hand so geschickt wie mit der rechten. Er ignoriert den Abzug für @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03offhandattac00]{Angriffe mit der falschen Hand}. Wenn beidhändige Charaktere in jeder Hand eine Waffe halten, dürfen sie die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade}-Boni beider Waffen addieren (wenn beide einen haben).</p>\n</div>",
+  "1UkpIwduU7EtkEGz": "<div class=\"swade-core\">\n<p>Berserker werden wild und fast unkontrollierbar, wenn der &bdquo;rote Zorn&ldquo; sie ergreift, doch ihr Zorn lässt sie auch zu tödlichen Mordmaschinen werden! Unmittelbar nachdem er eine <em>Wunde</em> erlitten hat oder <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen}</em> ist (nur durch körperlichen Schaden), muss dein Held eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Verstandsprobe} würfeln, um nicht in den Berserkerrausch zu verfallen. Er <em>kann</em> sich entscheiden, die Probe freiwillig nicht zu schaffen, wenn er möchte.</p> <p>Der Berserkerrausch hat folgende Auswirkungen:</p> <ul> <li>WÜTEND: Der Stärkewert des Charakters steigt um einen Würfeltyp und alle Angriffe müssen als @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildattack0000]{Rücksichtslose Angriffe} ausgeführt werden. Er kann keine Fertigkeiten verwenden, die einen klaren Verstand oder Konzentration erfordern (Entscheidung der SL). Er könnte beispielsweise durchaus Drohungen brüllen und somit <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern}</em> verwenden.</li> <li>ZORNIG: Adrenalin und Zorn treiben die Muskeln des Berserkers an, wodurch er +2 @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} erhält. Er ignoriert eine Stufe Wundabzüge (dies ist kumulativ mit anderen Fähigkeiten, die Wundabzüge verringern).</li> <li>UNGEZÜGELT: Immer wenn der Berserker einen <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#kritischer-fehlschlag]{Kritischen Fehlschlag}</em> bei einer @UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfenprobe} erzielt, trifft er ein zufälliges Ziel in @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02reach000000000]{Reichweite} seines Angriffs (<em>nicht</em> das eigentliche Ziel), egal ob Freund oder Feind. Wenn es keine passenden Ziele gibt, geht der Schlag einfach ins Leere, zertrümmert Gegenstände in der Umgebung oder etwas in der Art.</li> </ul> <p><span class=\"fontstyle0\">Nach fünf durchgehenden Runden des Berserkerzorns erleidet der Held eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfungsstufe}. Nach zehn Runden erleidet er eine weitere Stufe <em>Erschöpfung</em>, und der Zorn endet. Er kann seinen Zorn auch jederzeit <em>bewusst</em> abbrechen, indem er eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Verstandsprobe} mit -2 ablegt (dies ist eine freie Aktion, und ermöglicht es, die <em>Erschöpfung</em> zu umgehen, wenn es dem Charakter gelingt, den Zorn zu beenden, ehe sie verursacht wird!). Beginne neu damit, Runden zu zählen, wenn er wieder in Berserkerrausch verfällt, selbst wenn es im selben Kampf ist.</span></p>\n</div>",
+  "lQ74CgjO4vUv7TQx": "<div class=\"swade-core\">\n<p>Dein Held hat auf die harte Tour gelernt, Nahkampfangriffe abzuwehren. Erhöhe seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade} um 1, und der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03gangingup00000]{Überzahlbonus} wird gegen ihn um -1 verringert.</p>\n</div>",
+  "9NydTG76la7m1eTA": "<div class=\"swade-core\">\n<p>Die Kampfkunstausbildung deines Helden geht über die Norm hinaus und fällt in den Bereich des Mystischen. Zu Beginn einer jeden Kampfbegegnung erhält er einen Chi-Punkt, den er ausgeben kann, um eines der folgenden Dinge zu tun:</p> <ul> <li>Er kann einen misslungenen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Angriff} (sogar einen <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#kritischer-fehlschlag]{Kritischen Fehlschlag}</em>) neu würfeln.</li> <li>Er kann seinen Gegner einen Angriff gegen sich neu würfeln lassen.</li> <li>Er kann +W6 auf den Schaden eines erfolgreichen <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}</em>-Angriffs addieren, den er mit seinen Händen, Füßen, Klauen oder anderen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03naturalweapo00]{natürlichen Waffen} ausgeführt hat.</li> </ul> <p>Nicht verbrauchtes Chi geht am Ende der Kampfbegegnung verloren.</p>\n</div>",
+  "NSXoFUpev9UOXq5b": "<div class=\"swade-core\">\n<p>Diebe sind spezialisiert auf Täuschung, Verrat und Akrobatik. Sie sind unabdingbar, wenn es gilt Fallen zu entdecken, Wände zu erklimmen und Schlösser zu knacken.</p> <p>Diebe wissen, wie sie Vorsprünge an Wänden und Fenstersimsen verwenden können, um die höchsten Gebäude zu erklimmen und wie Katzen durch Straßen und Gassen zu huschen. Sie addieren +1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikproben}, um in urbanen Gebieten zu klettern.</p> <p>Diebe wissen auch, wie man sich in der Dunkelheit zwischen Straßenlaternen bewegt, und addieren +1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.bFaYnzftXwQ9p4Si]{Heimlichkeitsproben} in urbanen Umgebungen. Außerdem sind diese Schurken sehr geschickt in Sachen <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.RiG6qQrQoXtw3tvF]{Diebeskunst}</em> und addieren immer +1 auf entsprechende Würfe.</p>\n</div>",
+  "CJgSKeLop8G2Awfa": "<div class=\"swade-core\">\n<p>Wie <em>Rampensau</em>, aber der Held fügt jetzt einen dritten Fertigkeitswürfel zu seinem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03support0000000]{Unterstützungswurf} in diesem Zug hinzu und unterstützt noch einen zusätzlichen Verbündeten.</p>\n</div>",
+  "3ApraUkQKIqc2F4k": "<div class=\"swade-core\">\n<p>Der Held kann auch extreme Treffer abschütteln. Er addiert +2 auf <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03soakrolls00000]{Schaden wegstecken}</em> und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Konstitutionsproben}, um @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03thedrop0000000]{K.O.-Schläge} zu vermeiden.</p>\n</div>",
+  "u7paWxVTE24pTFzq": "<div class=\"swade-core\">\n<p>Der Held kann auch extreme Treffer abschütteln. Er addiert +2 auf <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03soakrolls00000]{Schaden wegstecken}</em> und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Konstitutionsproben}, um @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03thedrop0000000]{K.O.-Schläge} zu vermeiden.</p>\n</div>",
+  "9kFbhzHWhmnywHRy": "<div class=\"swade-core\">\n<p>Elan bedeutet Begeisterung oder Wille. Wer dieses Talent hat, läuft zur Höchstform auf, wenn es hart auf hart kommt. Wenn du einen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Benny} ausgibst, um eine Eigenschaftsprobe zu wiederholen, addiere +2 auf das Gesamtergebnis. Der Bonus gilt nur auf den wiederholten Wurf. Er gilt nicht für @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03dealingdamag00]{Schadenswürfe} (da sie keine Eigenschaftsproben sind), und auch nicht beim <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03soakrolls00000]{Schaden wegstecken}</em>, wenn du nicht noch einen Benny verwendest, um die Konstitutionsprobe zu wiederholen.</p>\n</div>",
   "CGGH14dBuyUTM43K": "<div class=\"swade-core\">\n<p>Der Charakter erhält 10 @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor05powers.JournalEntryPage.05arcanebackgr00]{Machtpunkte} zurück, wenn seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actioncardsi00]{Aktionskarte} ein Joker ist. Dabei kann er sein Maximum nicht übersteigen.</p>\n</div>",
-  "Ruqr6NxiggWbdyQq": "<div class=\"swade-core\">\n<p>Ermittler verbringen viel Zeit damit, über alte Legenden zu forschen, sich auf der Straße umzuhören oder teuflische Mysterien zu entschlüsseln. Einige dieser Helden sind tatsächliche Privatermittler, andere sind Magier-Detektive in Fantasywelten oder neugierige Collegeprofessoren, die auf Dinge stoßen, die die Menschheit niemals wissen sollte.</p> <p>Ermittler addieren +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.Y1HxgTeyvoqM3SGZ]{Recherche} und auf @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmung}, sofern sie auf einem Schreibtisch nach bedeutsamen Papieren suchen, einen Stapel Werbepost nach etwas Wichtigem durchwühlen oder versteckte Gegenstände in einem Haufen Schrott oder Schutt entdecken wollen.</p>\n</div>",
+  "Ruqr6NxiggWbdyQq": "<div class=\"swade-core\">\n<p>Ermittler verbringen viel Zeit damit, über alte Legenden zu forschen, sich auf der Straße umzuhören oder teuflische Mysterien zu entschlüsseln. Einige dieser Helden sind tatsächlich Privatermittler, andere sind Magier-Detektive in Fantasywelten oder neugierige Collegeprofessoren, die auf Dinge stoßen, die die Menschheit niemals wissen sollte.</p> <p>Ermittler addieren +2 auf <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.Y1HxgTeyvoqM3SGZ]{Recherche}</em> und auf <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmung}</em>, sofern sie auf einem Schreibtisch nach bedeutsamen Papieren suchen, einen Stapel Werbepost nach etwas Wichtigem durchwühlen oder versteckte Gegenstände in einem Haufen Schrott oder Schutt entdecken wollen.</p>\n</div>",
   "DiO4M0we7bx3OJs6": "<div class=\"swade-core\">\n<p>Die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} des Helden steigt um +2, und sein Sprintwürfel wird um einen Typ verbessert (ein W6 wird beispielsweise ein W8).</p>\n</div>",
-  "J587NczYXdA9tt1M": "<div class=\"swade-core\">\n<p>Charaktere, die dieses Talent besitzen, wissen, wie sie den örtlichen Schwarzmarkt finden, gestohlene Güter verhökern, den örtlichen Gesetzeshütern (oder den Verbrechern!) ausweichen können, sich bedeckt halten, wenn es heiß wird, illegale Waffen erwerben, herausfinden, welcher &bdquo;Boss&ldquo; Schläger anheuert oder ähnliche zwielichtige Aktivitäten.</p> <p>Charaktere mit diesem Talent addieren +2 auf Proben mit @UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern} oder @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden} zur @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04networking0000]{Informationsbeschaffung}, sofern diese zwielichtige oder kriminelle Elemente involvieren. Sie addieren außerdem +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.su7eyijoB0RFpRB1]{Allgemeinwissen}-Proben, die mit zwielichtigen Aktivitäten (wie weiter oben beschrieben) zu tun haben.</p>\n</div>",
-  "RHUEBuZR1iLofMhq": "<div class=\"swade-core\">\n<p>Der Abenteurer scheint vom Schicksal, Karma, den Göttern oder an welche äußeren Kräften er auch immer glauben mag (oder welche an ihn glauben), gesegnet.</p> <p>Er zieht einen zusätzlichen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Benny} zu Beginn einer jeden Spielsitzung, so dass ihm wichtige Aufgaben leichter gelingen als den meisten, und er selbst extremste @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04hazards0000000]{Gefahren} überstehen kann.</p>\n</div>",
-  "6JymaOUPhhGgoEHK": "<div class=\"swade-core\">\n<p>Der Spieler zieht zwei zusätzliche @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Bennys} statt einem zu Beginn einer jeden Sitzung.</p>\n</div>",
-  "dHqIrpXx8rA1HUYG": "<div class=\"swade-core\">\n<p>Der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade}-Bonus des Helden beträgt jetzt +2, und der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03gangingup00000]{Überzahlbonus} wird um 2 Punkte verringert.</p>\n</div>",
-  "hWEu2pgoT4yCDxiO": "<div class=\"swade-core\">\n<p>Gläubige stellen sich im Namen ihrer göttlichen Schutzherren großen Gefahren. Um solche schwierigen Situationen zu überleben gewähren die Mächte des Guten (oder Bösen) Wunder und die Fähigkeit, ihre Gunst in übernatürlichen Schutz zu verwandeln.</p> <p>Der Auserkorene darf für jeden ausgegebenen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor05powers.JournalEntryPage.05arcanebackgr00]{Machtpunkt} +1 auf sein Ergebnis beim Schaden wegestecken addieren, bis zu einem Maximum von +4.</p>\n</div>",
+  "J587NczYXdA9tt1M": "<div class=\"swade-core\">\n<p>Charaktere, die dieses Talent besitzen, wissen, wie sie den örtlichen Schwarzmarkt finden, gestohlene Güter verhökern, den örtlichen Gesetzeshütern (oder den Verbrechern!) ausweichen können, sich bedeckt halten, wenn es brenzlig wird, illegale Waffen erwerben oder herausfinden können, welcher &bdquo;Boss&ldquo; Schläger anheuert und so weiter.</p> <p>Charaktere mit diesem Talent addieren +2 auf Proben mit <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern}</em> oder <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden}</em> zur @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04networking0000]{Informationsbeschaffung}, sofern diese zwielichtige oder kriminelle Elemente involvieren. Sie addieren außerdem +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.su7eyijoB0RFpRB1]{Allgemeinwissen}-Proben, die mit den oben aufgeführten kriminellen Aktivitäten zu tun haben.</p>\n</div>",
+  "RHUEBuZR1iLofMhq": "<div class=\"swade-core\">\n<p>Der Abenteurer scheint vom Schicksal, Karma, den Göttern oder an welche äußeren Kräfte er auch immer glauben mag (oder welche an ihn glauben), gesegnet.</p> <p>Er zieht einen zusätzlichen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Benny} zu Beginn einer jeden Spielsitzung, sodass ihm wichtige Aufgaben leichter gelingen als den meisten, und er selbst extremste @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04hazards0000000]{Gefahren} überstehen kann.</p>\n</div>",
+  "6JymaOUPhhGgoEHK": "<div class=\"swade-core\">\n<p>Der Spieler zieht zu Beginn einer jeden Sitzung zwei zusätzliche @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Bennys} statt einem.</p>\n</div>",
+  "dHqIrpXx8rA1HUYG": "<div class=\"swade-core\">\n<p>Der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade}-Bonus des Helden beträgt jetzt +2, und der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03gangingup00000]{Überzahlbonus} wird um -2 Punkte verringert.</p>\n</div>",
+  "hWEu2pgoT4yCDxiO": "<div class=\"swade-core\">\n<p>Gläubige stellen sich im Namen ihrer göttlichen Schutzherren großen Gefahren. Um solche schwierigen Situationen zu überleben, gewähren die Mächte des Guten (oder Bösen) Wunder und die Fähigkeit, ihre Gunst in übernatürlichen Schutz zu verwandeln.</p> <p>Der Auserkorene darf für jeden ausgegebenen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor05powers.JournalEntryPage.05arcanebackgr00]{Machtpunkt} +1 auf sein Ergebnis beim <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03soakrolls00000]{Schaden wegstecken}</em> addieren, bis zu einem Maximum von +4.</p>\n</div>",
   "tZfeHaS9PxaIn0mX": "<div class=\"swade-core\">\n<p>Helden müssen oft mit Ausrüstungsgegenständen oder sogar Möbeln kämpfen, auch wenn diese nicht für einen Kampf ausgelegt sind. Ein Kämpfer mit diesem Talent hat kein Problem mit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03improvisedwe00]{improvisierten Waffen}. Er ignoriert den üblichen Abzug von -2, wenn er sie verwendet.</p>\n</div>",
-  "0n4zlJ3cSXp8vNj0": "<div class=\"swade-core\">\n<p>Der Kämpfer hat die Grundlagen einer Kampfkunst erlernt. Seine Fäuste und Füße sind Waffen (siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03naturalweapo00]{Natürliche Waffen}) und somit gilt er immer als @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{bewaffnet}. Er addiert +2 bei @UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}-Angriffen mit ihnen und verursacht Stärke+W6 Schaden. Wenn er bereits einen Stärke-Schadenswürfel durch die Abstammungseigenart Klauen oder das Talent @UUID[Compendium.swade-core-rules.swade-edges.Item.4lf3EBFmxqPA6HTX]{Raufbold} erhält, erhöhe den Schadenswürfel um einen Würfeltyp. Kampfkünstler addieren keinen Schaden auf andere Natürliche Waffen wie Fänge oder Hörner.</p>\n</div>",
-  "8GuAKkQxOUCIgz5k": "<div class=\"swade-core\">\n<p>Der Kämpfer hat die Grundlagen einer Kampfkunst erlernt. Seine Fäuste und Füße sind Waffen (siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03naturalweapo00]{Natürliche Waffen}) und somit gilt er immer als @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{bewaffnet}. Er addiert +1 bei @UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}-Angriffen mit ihnen und verursacht Stärke+W4 Schaden. Wenn er bereits einen Stärke-Schadenswürfel durch die Abstammungseigenart @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06specialabili04]{Klauen} oder das Talent @UUID[Compendium.swade-core-rules.swade-edges.Item.4lf3EBFmxqPA6HTX]{Raufbold} erhält, erhöhe den Schadenswürfel um einen Würfeltyp. Kampfkünstler addieren <em>keinen</em> Schaden auf andere Natürliche Waffen wie Fänge oder Hörner.</p>\n</div>",
-  "Yo4QABeieRwTm0H7": "<div class=\"swade-core\">\n<p>Dein Krieger erholt sich schnell von Schock und Verletzungen. Er addiert +2 auf Erholungsproben gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen} oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03stunned0000000]{Betäubt}.</p>\n</div>",
-  "elSPHAiFU2C34XoO": "<div class=\"swade-core\">\n<p>Dein Charakter ist sehr groß oder sehr fit. Seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06sizetable00000]{Größe} steigt um +1 (und somit auch seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit}), und er behandelt seine Stärke als um einen Würfeltyp höher, wenn es um die Ermittlung von @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02gearnotes00000]{Behinderung} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02minimumstren00]{Mindeststärke}, damit Rüstungen, Waffen und Ausrüstungsgegenstände ohne Abzug verwendet werden können, geht.</p> <p>Kräftig kann die Größe eines Charakters nicht über&nbsp;+3 anheben.</p>\n</div>",
+  "0n4zlJ3cSXp8vNj0": "<div class=\"swade-core\">\n<p>Erhöhe den <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}</em>-Bonus des Kriegers auf +2, und seinen Schadenswürfel um einen weiteren Schritt.</p>\n</div>",
+  "8GuAKkQxOUCIgz5k": "<div class=\"swade-core\">\n<p>Der Kämpfer hat die Grundlagen einer Kampfkunst erlernt. Seine Fäuste und Füße sind Waffen (siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03naturalweapo00]{Natürliche Waffen}) und somit gilt er immer als @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03unarmeddefen00]{bewaffnet}. Er addiert +1 bei <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}</em>-Angriffen mit ihnen und verursacht <em>Stärke</em>+W4 Schaden. Wenn er bereits einen <em>Stärke</em>-Schadenswürfel durch die Abstammungseigenart @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06specialabili04]{Klauen} oder das Talent <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.4lf3EBFmxqPA6HTX]{Raufbold}</em> erhält, erhöhe den Schadenswürfel um einen Würfeltyp. Kampfkünstler addieren <em>keinen</em> Schaden auf andere <em>Natürliche Waffen</em> wie Fänge oder Hörner.</p>\n</div>",
+  "Yo4QABeieRwTm0H7": "<div class=\"swade-core\">\n<p>Dein Krieger erholt sich schnell von Schock und Verletzungen. Er addiert +2 auf Erholungsproben gegen <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen}</em> oder <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03stunned0000000]{Betäubt}</em>.</p>\n</div>",
+  "elSPHAiFU2C34XoO": "<div class=\"swade-core\">\n<p>Dein Charakter ist sehr groß oder sehr fit. Seine <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06sizetable00000]{Größe}</em> steigt um +1 (und somit auch seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit}), und er behandelt seine <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Stärke}</em> als um einen Würfeltyp höher, wenn es um die Ermittlung von @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02gearnotes00000]{Belastung} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02minimumstren00]{Mindeststärke} geht, damit Rüstungen, Waffen und Ausrüstungsgegenstände ohne Abzug verwendet werden können.</p> <p><em>Kräftig</em> kann die <em>Größe</em> eines Charakters nicht über&nbsp;+3 anheben.</p>\n</div>",
   "Autx8trPTM7LfBwU": "<div class=\"swade-core\">\n<p>Charaktere, die ruhig bleiben, wenn alle anderen in @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03coverandobst00]{Deckung} springen, können tödliche Kämpfer sein. Ein Held mit diesem Talent zieht eine zusätzliche @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actioncardsi00]{Aktionskarten} im Kampf und wählt aus, welche er verwenden möchte.</p>\n</div>",
-  "1DeKo4LZY9MWC8qw": "<div class=\"swade-core\">\n<p>Erhöhe die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade} des Helden noch einmal um +1, und sein @UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}-Bonusschadenswürfel ist jetzt ein W10.</p>\n</div>",
-  "fOCC3PU2YmRCtLXh": "<div class=\"swade-core\">\n<p>Ständiger Kontakt mit den Gedanken anderer gibt diesen psionischen Agenten einen Vorteil, wenn es darum geht, geistige Angriffe zu führen oder abzuwehren. Mentalisten addieren +2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03test0000000000]{vergleichende} @UUID[Compendium.swade-core-rules.swade-skills.Item.bkrB9AajSCSA6eIY]{Psionikproben}, egal ob sie ihre Mächte gegen einen Feind verwenden oder sich gegen einen Rivalen schützen.</p>\n</div>",
-  "IZ2DQGALF6msWsTr": "<div class=\"swade-core\">\n<p>Dieser gesellige Charakter verarbeitet Alkohol ganz anders als die meisten. In der ersten Runde, nachdem er sich einen hinter die Binde gekippt hat (ungefähr 200 ml starker Schnaps oder etwas Entsprechendes) steigt seine Konstitution um einen Würfeltyp (was auch seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} erhöht). Der Trinker kann außerdem eine Stufe Wundabzüge ignorieren (was mit anderen Fähigkeiten, die diesen Effekt haben, kumulativ ist).</p> <p>Verstand, Geschicklichkeit und alle verknüpften Fertigkeiten erleiden aber für die Wirkungsdauer einen Abzug von&nbsp;-1.</p> <p>Der Effekt hält eine Stunde lang an, dann erleidet der Trinker für die nächsten vier Stunden eine Stufe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung}.</p>\n</div>",
-  "V1WW7gVzZ4ttLOBh": "<div class=\"swade-core\">\n<p>Charaktere mit diesem Talent haben gelernt, ihre Furcht zu meistern, oder sie haben so viele grauenvolle Dinge gesehen, dass sie abgestumpft sind. Diese tapferen Entdecker addieren +2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04fear0000000000]{Furchtproben} und ziehen 2 von Ergebnissen auf der @UUID[Compendium.swade-core-rules.swade-tables.RollTable.jhkI6HatGAeyflta]{Furchttabelle} ab.</p>\n</div>",
-  "0GFf6otn7L5IcEnG": "<div class=\"swade-core\">\n<p>Naturburschen sind Waldläufer, Kundschafter und Jäger, die sich in der Wildnis wohler fühlen als in urbanen Gebieten. Sie sind geschickte Fährtenleser und Kundschafter, und wissen, wie man über Monate in der Wildnis überlebt.</p> <p>Naturburschen addieren +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.zf0tDkEA1afk1rcs]{Überlebensproben} und @UUID[Compendium.swade-core-rules.swade-skills.Item.bFaYnzftXwQ9p4Si]{Heimlichkeitsproben} in der Wildnis (nicht in Städten, Ruinen oder unter der Erde).</p>\n</div>",
-  "PXxjFEmzs6bD1Tai": "<div class=\"swade-core\">\n<p>Seine Fäuste schlagen ein wie Hämmer, seine Klauen schneiden wie eine Sense. Sein Körper fühlt sich an, als würde er aus Stein bestehen. Raufbolde erhöhen ihre @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} um 1 und verursachen Stärke+W4 Schaden, wenn sie mit ihren Fäusten oder Füßen angreifen (oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06specialabili04]{Klauen}, wenn sie welche haben). Wenn sie bereits Schaden durch Klauen verursachen, das Talent @UUID[Compendium.swade-core-rules.swade-edges.Item.YVUeqfQ2v6hwnfrO]{Kampfkünstler} besitzen, etc., erhöhe den Schadenswürfel um einen Schritt.</p> <p>Das Talent Raufbold macht die Fäuste des Charakters nicht zu @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03naturalweapo00]{Natürlichen Waffen}.</p>\n</div>",
-  "ABtO3YvOlRpVCogG": "<div class=\"swade-core\">\n<p>Der Mechaniker addiert +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.lTxygYQbGn9OoxFz]{Reparierenproben}. Mit einer Steigerung halbiert er die Zeit, die normalerweise nötig ist, um etwas zu reparieren. Das bedeutet, dass ein Reparaturgenie, wenn bei einer bestimmten Reparatur angegeben ist, dass sie bei einer Steigerung in der Hälfte der Zeit gelingt, sie in einem Viertel der Zeit erledigt ist, wenn er eine Steigerung erzielt.</p>\n</div>",
+  "1DeKo4LZY9MWC8qw": "<div class=\"swade-core\">\n<p>Erhöhe die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade} des Helden noch einmal um +1, und sein <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}</em>-Bonusschadenswürfel ist jetzt ein W10.</p>\n</div>",
+  "fOCC3PU2YmRCtLXh": "<div class=\"swade-core\">\n<p>Ständiger Kontakt mit den Gedanken anderer gibt diesen psionischen Agenten einen Vorteil, wenn es darum geht, geistige Angriffe zu führen oder abzuwehren. Mentalisten addieren +2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{vergleichende} @UUID[Compendium.swade-core-rules.swade-skills.Item.bkrB9AajSCSA6eIY]{Psionikproben}, egal ob sie ihre Mächte gegen einen Feind verwenden oder sich gegen einen Rivalen schützen.</p>\n</div>",
+  "IZ2DQGALF6msWsTr": "<div class=\"swade-core\">\n<p>Dieser gesellige Charakter verarbeitet Alkohol ganz anders als die meisten. In der ersten Runde, nachdem er sich einen hinter die Binde gekippt hat (ungefähr 200 ml starker Schnaps oder etwas Entsprechendes) steigt seine <em>Konstitution</em> um einen Würfeltyp (was auch seine <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit}</em> erhöht). Der Trinker kann außerdem eine Stufe Wundabzüge ignorieren (was mit anderen Fähigkeiten, die diesen Effekt haben, kumulativ ist).</p> <p><em>Verstand</em>, <em>Geschicklichkeit</em> und alle verknüpften Fertigkeiten erleiden aber für die Wirkungsdauer einen Abzug von&nbsp;-1.</p> <p>Der Effekt hält eine Stunde lang an, dann erleidet der Trinker für die nächsten vier Stunden eine Stufe <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03fatigue0000000]{Erschöpfung}</em>.</p>\n</div>",
+  "V1WW7gVzZ4ttLOBh": "<div class=\"swade-core\">\n<p>Charaktere mit diesem Talent haben gelernt, ihre Furcht zu meistern, oder sie haben so viele grauenvolle Dinge gesehen, dass sie abgestumpft sind. Diese tapferen Entdecker addieren +2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04fear0000000000]{Furchtproben} und ziehen -2 von Ergebnissen auf der Furchttabelle ab.</p>\n</div>",
+  "0GFf6otn7L5IcEnG": "<div class=\"swade-core\">\n<p><em>Naturburschen</em> sind Waldläufer, Kundschafter und Jäger, die sich in der Wildnis wohler fühlen als in städtischen Gebieten. Sie sind geschickte Fährtenleser und Kundschafter und wissen, wie man monatelang in der Natur überleben kann.</p> <p><em>Naturburschen</em> addieren +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.zf0tDkEA1afk1rcs]{Überlebensproben} und @UUID[Compendium.swade-core-rules.swade-skills.Item.bFaYnzftXwQ9p4Si]{Heimlichkeitsproben} in der Wildnis (nicht in Städten, Ruinen oder unter der Erde).</p>\n</div>",
+  "PXxjFEmzs6bD1Tai": "<div class=\"swade-core\">\n<p>Seine Fäuste schlagen ein wie Hämmer, seine Klauen schneiden wie eine Sense. Sein Körper fühlt sich an, als würde er aus Stein bestehen. Raufbolde erhöhen ihre @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} um 1 und verursachen <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Stärke}</em>+W4 Schaden, wenn sie mit ihren Fäusten oder Füßen angreifen (oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06specialabili04]{Klauen}, wenn sie welche haben). Wenn sie bereits Schaden durch Klauen verursachen, das Talent <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.YVUeqfQ2v6hwnfrO]{Kampfkünstler}</em> besitzen, etc., erhöhe den Schadenswürfel um einen Schritt.</p> <p>Das Talent <em>Raufbold</em> lässt die Fäuste des Charakters nicht zu @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03naturalweapo00]{Natürlichen Waffen} werden.</p>\n</div>",
+  "ABtO3YvOlRpVCogG": "<div class=\"swade-core\">\n<p>Der Mechaniker addiert +2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.lTxygYQbGn9OoxFz]{Reparierenproben}. Mit einer Steigerung halbiert er die Zeit, die normalerweise nötig ist, um etwas zu reparieren. Wenn bei einer bestimmten Reparatur angegeben ist, dass sie bei einer Steigerung in der Hälfte der Zeit gelingt, braucht ein Reparaturgenie dafür also nur ein Viertel der Zeit, wenn er eine Steigerung erzielt.</p>\n</div>",
   "9NtKFiDH3miX0WZw": "<div class=\"swade-core\">\n<p>Der Kämpfer erhöht seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} noch einmal um +1, und der Schaden mit seinen Fäusten oder Klauen steigt um einen weiteren Würfeltyp.</p>\n</div>",
   "AJjIBqfSGR2q4zPe": "<div class=\"swade-core\">\n<p>Dein Held hat gelernt, trotz extremer Schmerzen weiterzukämpfen. Er kann 1 Punkt @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge} ignorieren.</p>\n</div>",
-  "w9LmDZVB1VeibUQX": "<div class=\"swade-core\">\n<p>Schnelle Charaktere haben blitzschnelle Reflexe und die Ruhe weg. Wenn du eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actioncardsi00]{Aktionskarte} von 5 oder weniger ausgeteilt bekommst, kannst du sie abwerfen und neu ziehen, bis du eine Karte erhältst, die höher als 5 ist.</p> <p>Charaktere mit @UUID[Compendium.swade-core-rules.swade-edges.Item.zRpf7fTG1tykwKAs]{Kühler Kopf} und Schnell ziehen zuerst ihre zusätzliche Karte und entscheiden dann, welche sie nehmen. Wenn diese Karte eine 5 oder darunter ist, können sie dann das Talent Schnell verwenden, um eine Ersatzkarte zu ziehen, bis sie auf 6 oder höherkommen.</p>\n</div>",
+  "w9LmDZVB1VeibUQX": "<div class=\"swade-core\">\n<p><em>Schnelle</em> Charaktere haben blitzschnelle Reflexe und die Ruhe weg. Wenn du eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actioncardsi00]{Aktionskarte} von 5 oder weniger ausgeteilt bekommst, kannst du sie abwerfen und neu ziehen, bis du eine Karte erhältst, die höher als 5 ist.</p> <p>Charaktere mit <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.zRpf7fTG1tykwKAs]{Kühler Kopf}</em> und <em>Schnell</em> ziehen zuerst ihre zusätzliche Karte und entscheiden dann, welche sie nehmen. Wenn diese Karte eine 5 oder darunter ist, können sie dann das Talent <em>Schnell</em> verwenden, um eine Ersatzkarte zu ziehen, bis sie auf 6 oder höherkommen.</p>\n</div>",
   "jOTKhkcUVQCnkagM": "<div class=\"swade-core\">\n<p>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor05powers.JournalEntryPage.05arcanebackgr00]{Machtpunkte} frischen sich normalerweise mit einer Geschwindigkeit von 5 Punkten pro Stunde Ruhe wieder auf (siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor05powers.JournalEntryPage.05activation0000]{Aufladen}). Dieses Talent erhöht dies auf 10 Punkte pro Stunde.</p>\n</div>",
   "6NHmKBHPjz7nRVa8": "<div class=\"swade-core\">\n<p>Der Held addiert +2, wenn er @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03areaeffectat00]{Flächeneffekten} ausweichen will. Siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03evasion0000000]{Wegspringen}.</p>\n</div>",
   "TPwbpi6elzEJpXaR": "<div class=\"swade-core\">\n<p>Dieser Abenteurer hat mehr Leben als eine Herde Katzen. Er kann seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge} ignorieren, wenn er Konstitutionsproben macht, um nicht zu @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Verbluten}.</p>\n</div>",
-  "7e49iewdr0t67N0R": "<div class=\"swade-core\">\n<p>Dein Held ist atemberaubend. Er erhöht den Bonus auf @UUID[Compendium.swade-core-rules.swade-skills.Item.UVdSzNvdAPmGk0iO]{Darbietung} und @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden} auf +2.</p>\n</div>",
+  "7e49iewdr0t67N0R": "<div class=\"swade-core\">\n<p>Dein Held ist atemberaubend. Er erhöht den Bonus auf <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.UVdSzNvdAPmGk0iO]{Darbietung}</em> und <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden}</em> auf +2.</p>\n</div>",
   "WkCdtT1UZ7kXYIuk": "<div class=\"swade-core\">\n<p>Charaktere, die ruhig bleiben, wenn alle anderen in @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03coverandobst00]{Deckung} springen, können tödliche Kämpfer sein. Ein Held mit diesem Talent zieht zwei zusätzliche @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actioncardsi00]{Aktionskarten} im Kampf und wählt aus, welche er verwenden möchte.</p>\n</div>",
-  "ioAMYg89nbX4dAnv": "<div class=\"swade-core\">\n<p>Professionelle Soldaten sind daran gewöhnt, schwere Lasten zu tragen und raue Bedingungen zu ertragen. Nach einigen Tagen, um sich an ihre Ausrüstung zu gewöhnen (Entscheidung der SL), behandeln sie ihre Stärke als um einen Würfeltyp höher, wenn es um die Berechnung von @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02gearnotes00000]{Belastung} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02minimumstren00]{Mindeststärke} für Rüstung, Waffen und Ausrüstung geht. (Dies ist kumulativ zum Talent @UUID[Compendium.swade-core-rules.swade-edges.Item.wKCK3CuIuwEMzRKz]{Kräftig}).</p> <p>Sie erhalten auch eine freie Wiederholung für Konstitutionsproben, um @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04hazards0000000]{Umweltgefahren }zu überstehen.</p>\n</div>",
-  "WYxDKHdh40NGDHFd": "<div class=\"swade-core\">\n<p>Selbstvertrauen ist eine starke Rüstung gegen jene, die diese Person kleinmachen wollen. Sie addiert +2 auf ihr Gesamtergebnis, wenn sie einer @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03test0000000000]{Herausforderung} mit Verstand oder Willenskraft widersteht.</p>\n</div>",
+  "ioAMYg89nbX4dAnv": "<div class=\"swade-core\">\n<p>Professionelle Soldaten sind daran gewöhnt, schwere Lasten zu tragen und raue Bedingungen zu ertragen. Nach einigen Tagen, um sich an ihre Ausrüstung zu gewöhnen (Entscheidung der SL), behandeln sie ihre <em>Stärke</em> als um einen Würfeltyp höher, wenn es um die Berechnung von @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02gearnotes00000]{Belastung} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02minimumstren00]{Mindeststärke} für Rüstung, Waffen und Ausrüstung geht. (Dies ist kumulativ zum Talent <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.wKCK3CuIuwEMzRKz]{Kräftig}</em>).</p> <p>Sie erhalten auch eine freie Wiederholung für Konstitutionsproben, um @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04hazards0000000]{Umweltgefahren} zu überstehen.</p>\n</div>",
+  "WYxDKHdh40NGDHFd": "<div class=\"swade-core\">\n<p>Selbstvertrauen ist eine starke Rüstung gegen jene, die diese Person kleinreden wollen. Sie addiert +2 auf ihr Gesamtergebnis, wenn sie <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03test0000000000]{Herausfordern}</em> mit <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Verstand}</em> oder <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Willenskraft}</em> widersteht.</p>\n</div>",
   "PwhgMDi6QZBKrNiC": "<div class=\"swade-core\">\n<p>Dieser Held ignoriert 2 Punkte @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge}.</p>\n</div>",
   "lceYdwypZjwSSuOU": "<div class=\"swade-core\">\n<p>Erfahrene Schützen lernen, den @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03recoil00000000]{Rückstoß} einer vollautomatischen Waffe zu kompensieren. Wenn ein Charakter mit diesem Talent sich in seinem Zug nicht bewegt, ignoriert er den Rückstoß-Malus, wenn er mit einer @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02rateoffire0000]{Feuerrate} von 2 oder höher schießt.</p>\n</div>",
-  "RUVuIEg91MNMB53C": "<div class=\"swade-core\">\n<p>Der Krieger erhöht seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade} um +1, und der Bonusschadenswürfel bei @UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}-Proben ist ein W8 anstelle eines W6 (siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03dealingdamag00#bonusschaden]{Bonusschaden}). Er muss bewaffnet sein, um diesen Vorteil zu erhalten, doch umfasst dies das Talent @UUID[Compendium.swade-core-rules.swade-edges.Item.YVUeqfQ2v6hwnfrO]{Kampfkünstler}, @UUID[Compendium.swade-core-rules.swade-rules.swadecor06bestia.JournalEntryPage.06specialabili04]{Klauen} oder andere Fähigkeiten, die als Waffen zählen.</p>\n</div>",
-  "7HPzoPNm1q5xjqep": "<div class=\"swade-core\">\n<p>Dein Charakter macht weiter, wenn andere fallen. Er kann vier @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunden} einstecken, ehe er @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00#ausgeschaltet]{Ausgeschaltet} ist (sein maximaler Wundabzug bleibt weiterhin -3).</p>\n</div>",
-  "a52TIiBjb8VeKDv5": "<div class=\"swade-core\">\n<p>Dein Charakter macht weiter, wenn andere fallen. Er kann bis zu fünf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunden} einstecken, ehe er @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00#ausgeschaltet]{Ausgeschaltet} ist (sein maximaler Wundabzug bleibt weiterhin -3).</p>\n</div>",
-  "zTYSjPjn5O1WpFLL": "<div class=\"swade-core\">\n<p>Dein Abenteurer hat schon einige Jahre auf dem Buckel, aber er ist auch noch nicht reif fürs Altersheim. Seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Bewegungsweite} sinkt um 1, und er verringert das Ergebnis seines Sprintwürfels um 1 (Minimum 1). Er erleidet außerdem einen Abzug von -1 auf Proben mit Geschicklichkeit, Konstitution und Stärke, aber nicht bei verknüpften Fertigkeiten. Auf der positiven Seite erhält der Charakter durch die Weisheit des Alters 5 zusätzliche Fertigkeitspunkte, die er für alle Fertigkeiten verwenden kann, die mit Verstand verknüpft sind.</p>\n</div>",
-  "n4MZb733hAoLQdWg": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>In einer Gesellschaft, in der bestimmte Arten von Personen vorherrschen, gehört dein Held nicht dazu. Ein amerikanischer Ureinwohner in einer Westernstadt, ein Alien in einem Sci-Fi-Spiel voller menschlicher Marines oder ein Halbork in einer Gruppe von Elfen, Zwergen und Menschen sind mögliche Beispiele. Die Einheimischen werden vermutlich höhere Preise verlangen, Bitten um Hilfe ignorieren und den Charakter als Bürger zweiter Klasse behandeln.</p>\n<p>Außenseiter ziehen 2 von Überredenproben ab, mit denen sie Personen beeinflussen wollen, die nicht zu ihrer Art gehören. Die schwere Version bedeutet zusätzlich, dass der Charakter wenige oder keine Rechte in dem Gebiet hat, in dem die Kampagne stattfindet. Er könnte unter Xenophoben einer anderen Spezies angehören, die Zivilisation könnte Fremden gegenüber grausam und intolerant handeln, oder er ist vielleicht sogar eine künstliche Intelligenz, deren Bewusstsein vom Gesetz nicht anerkannt wird.</p>\n</div>",
-  "t6gh72alaLJLQ7a4": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Persönliche Angriffe gehen dem Charakter wirklich unter die Haut. Bei einem leichten Handicap erleidet er einen Abzug von -2, wenn er @UUID[Compendium.swade-core-rules.swade-skills.Item.yFPvkPIm0IR6eqch]{Provozieren}-Angriffen widerstehen will. Bei einem schweren Handicap beträgt der Abzug -4.</p>\n</div>",
-  "e3mu9DzoGHM6DOCf": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Persönliche Angriffe gehen dem Charakter wirklich unter die Haut. Bei einem leichten Handicap erleidet er einen Abzug von -2, wenn er @UUID[Compendium.swade-core-rules.swade-skills.Item.yFPvkPIm0IR6eqch]{Provozieren}-Angriffen widerstehen will. Bei einem schweren Handicap beträgt der Abzug -4.</p>\n</div>",
-  "onZ4pMyX9AY5lCSK": "<div class=\"swade-core\">\n<p>Nicht jeder hat Eiswasser in den Adern. Dein Held kann kein Blut sehen und hat große Angst davor, verletzt zu werden. Er erleidet einen Abzug von -2 auf @UUID[Compendium.swade-core-rules.swade-tables.RollTable.jhkI6HatGAeyflta]{Furchtproben} und wenn er @UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern} widersteht.</p>\n</div>",
-  "zpvG6oYNcgpaM4my": "<div class=\"swade-core\">\n<p>Charaktere, die gut mit ihrem Gewicht zurechtkommen, wählen das Talent @UUID[Compendium.swade-core-rules.swade-edges.Item.wKCK3CuIuwEMzRKz]{Kräftig}. Andere sind fettleibig. Ein Charakter kann nicht gleichzeitig Kräftig und Fettleibig sein, und dieses Handicap kann deine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03sizeandscale00]{Größe} nicht über +3 anheben.</p>\n<p>Die Größe (und somit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit}) eines fettleibigen Helden steigt um +1. Seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Bewegungsweite} sinkt um 1, und sein Sprintwürfel wird um einen Typ verringert (Minimum W4). Wenn es um getragene Rüstung und Ausrüstung (nicht Waffen) geht, wird seine Stärke als um einen Würfeltyp niedriger behandelt. Er hat auch unter Umständen Schwierigkeiten, Rüstung und Kleidung zu finden, die passt, oder sich an enge Orte zu begeben.</p>\n</div>",
-  "0UALfHf6bjfMUezZ": "<div class=\"swade-core\">\n<p>Dieser Griesgram ist übellaunig und streitlustig. Es fällt ihm schwer, etwas Nettes für andere zu tun, er lässt sich für seine Mühen bezahlen, benimmt sich daneben, selbst wenn man ihn belohnt oder ihm einen Gefallen tut. Neben den zu erwartenden rollenspielerischen Problemen ziehen fiese Charaktere 1 von @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben} ab.</p>\n</div>",
-  "6xJV6hjIg6fFuoyS": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Wie man aussieht, so wird man angesehen. Allerdings ist das für diese unglückselige Person nicht von Vorteil. Er erleidet einen Abzug von -1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben}, oder -2, wenn er ein schweres Handicap ausgewählt hat.</p>\n</div>",
-  "ZF4c6b8VNGtvCtCp": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Der Held ist 12&nbsp;bis 15 Jahre alt (in menschlichen Jahren &ndash; passe dies für andere Völker an). Er hat nur 4&nbsp;Punkte für seine Attribute anstelle der üblichen&nbsp;5, und 10 Fertigkeitspunkte anstelle von 12. Er könnte auch unter rechtlichen Einschränkungen leiden, die vom Setting abhängen (er darf nicht Auto fahren, keine Waffe besitzen oder Ähnliches).</p>\n<p>Andererseits haben junge Leute oft ziemlich viel Glück. Sie erhalten zu Beginn einer jeden Spielsitzung einen zusätzlichen Benny (dies ist kumulativ zu anderen Talenten wie @UUID[Compendium.swade-core-rules.swade-edges.Item.7huwXlataZ2OaQXL]{Glück} oder @UUID[Compendium.swade-core-rules.swade-edges.Item.2mbFmjLj5liENPVl]{Großes Glück}). Die meisten jungen Charaktere sollten auch das Handicap @UUID[Compendium.swade-core-rules.swade-hindrances.Item.1NFYIxXLjVyPUUxJ]{Klein} wählen, doch ist dies nicht verpflichtend.</p>\n<p>Bei einem schweren Handicap ist der Charakter sehr jung (8 bis 11 Jahre alt). Er hat nur 3 Punkte für seine Attribute und 10 für Fertigkeiten, sowie das Handicap Klein. Sehr junge Helden ziehen zu Beginn einer jeden Spielsitzung zwei zusätzliche Bennys.</p>\n</div>",
-  "H0BtmXBb2bNNa6Rf": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Der Held ist 12&nbsp;bis 15 Jahre alt (in menschlichen Jahren &ndash; passe dies für andere Völker an). Er hat nur 4&nbsp;Punkte für seine Attribute anstelle der üblichen&nbsp;5, und 10 Fertigkeitspunkte anstelle von 12. Er könnte auch unter rechtlichen Einschränkungen leiden, die vom Setting abhängen (er darf nicht Auto fahren, keine Waffe besitzen oder Ähnliches).</p>\n<p>Andererseits haben junge Leute oft ziemlich viel Glück. Sie erhalten zu Beginn einer jeden Spielsitzung einen zusätzlichen Benny (dies ist kumulativ zu anderen Talenten wie @UUID[Compendium.swade-core-rules.swade-edges.Item.7huwXlataZ2OaQXL]{Glück} oder @UUID[Compendium.swade-core-rules.swade-edges.Item.2mbFmjLj5liENPVl]{Großes Glück}). Die meisten jungen Charaktere sollten auch das Handicap @UUID[Compendium.swade-core-rules.swade-hindrances.Item.1NFYIxXLjVyPUUxJ]{Klein} wählen, doch ist dies nicht verpflichtend.</p>\n<p>Bei einem schweren Handicap ist der Charakter sehr jung (8 bis 11 Jahre alt). Er hat nur 3 Punkte für seine Attribute und 10 für Fertigkeiten, sowie das Handicap Klein. Sehr junge Helden ziehen zu Beginn einer jeden Spielsitzung zwei zusätzliche Bennys.</p>\n</div>",
-  "jqsyDcDjcUIunbLP": "<div class=\"swade-core\">\n<p>Dieser Abenteurer ist ziemlich dürr, ziemlich klein oder beides. Seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03sizeandscale00]{Größe} wird um 1 verringert, wodurch auch seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} sinkt. Die Größe kann nicht unter -1 sinken, doch der Abzug auf Robustheit ist kumulativ. Ein kleiner Halbling beispielsweise hat Größe -1, verliert aber einen zusätzlichen Punkt Robustheit.</p>\n</div>",
-  "koJmsYJdoxQ0F82G": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Eine Behinderung oder eine alte Verletzung schränken die Bewegungsfähigkeit des Helden ein. Bei einem leichten Handicap sinkt seine Bewegungsweite um 1 und sein Sprintwürfel verringert sich um einen Würfeltyp (wenn er bereits einen W4 hat, verringere ihn auf W4-1). Bei einem schweren Handicap sinkt die Bewegungsweite um 2, der Sprintwürfel verringert sich um einen Würfeltyp und er zieht 2 von Athletikproben und Proben ab, um Athletik zu widerstehen (wie zum Beispiel bei Herausforderungen oder Ringen).</p>\n<p>Langsame Charaktere dürfen nicht gleichzeitig Flink sein.</p>\n<p><strong>Prothesen:</strong> Ein Charakter mit der leichten Version dieses Handicaps könnte eine Prothese haben. Wenn die Prothese verloren geht, erleidet er die Auswirkungen der schweren Version von Langsam.</p>\n<p><strong>Rollstuhl:</strong> Ab dem viktorianischen Zeitalter können langsame Helden ohne Kosten das Spiel mit einem manuellen Rollstuhl beginnen. In der Moderne (1980 und später) kann der Charakter auch einen ultraleichten oder energiebetriebenen Rollstuhl verwenden.</p>\n<ul>\n<li>MANUELL: Die Bewegungsweite ist der halbe Athletikwert (Maximum 3), und du kannst nicht sprinten.</li>\n<li>ULTRALEICHT: Die Bewegungsweite entspricht dem Athletikwürfel, und du kannst mit einem W4 (leicht) oder einem W4-1 (schwer) sprinten.</li>\n<li>ENERGIEBETRIEBEN: Bewegungsweite 6 auf flachem Boden, Bewegungsweite 3 auf unebenem Boden, Sprinten ist nicht möglich. Die meisten energiebetriebenen Rollstühle können ungefähr 15 km weit fahren, ehe sie wieder aufgeladen werden müssen.</li>\n</ul>\n</div>",
-  "sx7Da1rKR9pUAfZG": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Eine Behinderung oder eine alte Verletzung schränken die Bewegungsfähigkeit des Helden ein. Bei einem leichten Handicap sinkt seine Bewegungsweite um 1 und sein Sprintwürfel verringert sich um einen Würfeltyp (wenn er bereits einen W4 hat, verringere ihn auf W4-1). Bei einem schweren Handicap sinkt die Bewegungsweite um 2, der Sprintwürfel verringert sich um einen Würfeltyp und er zieht 2 von Athletikproben und Proben ab, um Athletik zu widerstehen (wie zum Beispiel bei Herausforderungen oder Ringen).</p>\n<p>Langsame Charaktere dürfen nicht gleichzeitig Flink sein.</p>\n<p><strong>Prothesen:</strong> Ein Charakter mit der leichten Version dieses Handicaps könnte eine Prothese haben. Wenn die Prothese verloren geht, erleidet er die Auswirkungen der schweren Version von Langsam.</p>\n<p><strong>Rollstuhl:</strong> Ab dem viktorianischen Zeitalter können langsame Helden ohne Kosten das Spiel mit einem manuellen Rollstuhl beginnen. In der Moderne (1980 und später) kann der Charakter auch einen ultraleichten oder energiebetriebenen Rollstuhl verwenden.</p>\n<ul>\n<li>MANUELL: Die Bewegungsweite ist der halbe Athletikwert (Maximum 3), und du kannst nicht sprinten.</li>\n<li>ULTRALEICHT: Die Bewegungsweite entspricht dem Athletikwürfel, und du kannst mit einem W4 (leicht) oder einem W4-1 (schwer) sprinten.</li>\n<li>ENERGIEBETRIEBEN: Bewegungsweite 6 auf flachem Boden, Bewegungsweite 3 auf unebenem Boden, Sprinten ist nicht möglich. Die meisten energiebetriebenen Rollstühle können ungefähr 15 km weit fahren, ehe sie wieder aufgeladen werden müssen.</li>\n</ul>\n</div>",
+  "RUVuIEg91MNMB53C": "<div class=\"swade-core\">\n<p>Der Krieger erhöht seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade} um +1, und der Bonusschadenswürfel bei <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.jixNprOk5ao0aDyI]{Kämpfen}</em>-Proben ist ein W8 anstelle eines W6 (siehe @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03dealingdamag00#bonusschaden]{Bonusschaden}). Er muss bewaffnet sein, um diesen Vorteil zu erhalten, doch umfasst dies das Talent <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.YVUeqfQ2v6hwnfrO]{Kampfkünstler}</em>, @UUID[Compendium.swade-core-rules.swade-rules.swadecor06bestia.JournalEntryPage.06specialabili04]{Klauen} oder andere Fähigkeiten, die als Waffen zählen.</p>\n</div>",
+  "7HPzoPNm1q5xjqep": "<div class=\"swade-core\">\n<p>Dein Charakter macht weiter, wenn andere fallen. Er kann vier <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunden}</em> einstecken, ehe er <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00#ausgeschaltet]{Ausgeschaltet}</em> ist (sein maximaler Wundabzug bleibt weiterhin -3).</p>\n</div>",
+  "a52TIiBjb8VeKDv5": "<div class=\"swade-core\">\n<p>Dein Charakter macht weiter, wenn andere fallen. Er kann bis zu fünf <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunden}</em> einstecken, ehe er <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00#ausgeschaltet]{Ausgeschaltet}</em> ist (sein maximaler Wundabzug bleibt weiterhin -3).</p>\n</div>",
+  "zTYSjPjn5O1WpFLL": "<div class=\"swade-core\">\n<p>Dein Abenteurer hat schon einige Jahre auf dem Buckel, ist aber auch noch nicht reif fürs Altersheim. Seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} sinkt um -1, und er verringert das Ergebnis seines @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfels} um -1 (Minimum 1). Er erleidet außerdem einen Abzug von -1 auf Proben mit <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Geschicklichkeit}</em>, <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Konstitution}</em> und <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Stärke}</em>, aber nicht bei verknüpften @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000#fertigkeiten]{Fertigkeiten}. Auf der positiven Seite erhält der Charakter durch die Weisheit des Alters 5 zusätzliche @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000]{Fertigkeitspunkte}, die er für alle @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000#fertigkeiten]{Fertigkeiten} verwenden kann, die mit <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Verstand}</em> verknüpft sind.</p>\n</div>",
+  "n4MZb733hAoLQdWg": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>In einer Gesellschaft, in der bestimmte Gruppen vorherrschen, gehört dein Held nicht dazu. Ein amerikanischer Ureinwohner in einer Westernstadt, ein Alien in einem Sci-Fi-Spiel voller menschlicher Marines oder ein Halbork in einer Gruppe von Elfen, Zwergen und Menschen sind mögliche Beispiele. Die Einheimischen werden vermutlich höhere Preise verlangen, Bitten um Hilfe ignorieren und den Charakter als Bürger zweiter Klasse behandeln.</p>\n<p>Außenseiter ziehen -2 von @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben} ab, mit denen sie Personen beeinflussen wollen, die nicht zu ihrer Art gehören. Die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schwere} Version bedeutet zusätzlich, dass der Charakter wenige oder keine Rechte in dem Gebiet hat, in dem die Kampagne stattfindet. Er könnte unter Xenophoben einer anderen Spezies angehören, die Zivilisation könnte Fremden gegenüber grausam und intolerant handeln, oder er ist vielleicht sogar eine künstliche Intelligenz, deren Bewusstsein vom Gesetz nicht anerkannt wird.</p>\n</div>",
+  "t6gh72alaLJLQ7a4": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Persönliche Angriffe gehen dem Charakter wirklich unter die Haut. Bei einem leichten Handicap erleidet er einen Abzug von -2, wenn er <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.yFPvkPIm0IR6eqch]{Provozieren}</em>-Angriffen widerstehen will. Bei einem schweren Handicap beträgt der Abzug -4.</p>\n</div>",
+  "e3mu9DzoGHM6DOCf": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Persönliche Angriffe gehen dem Charakter wirklich unter die Haut. Bei einem leichten Handicap erleidet er einen Abzug von -2, wenn er <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.yFPvkPIm0IR6eqch]{Provozieren}</em>-Angriffen widerstehen will. Bei einem schweren Handicap beträgt der Abzug -4.</p>\n</div>",
+  "onZ4pMyX9AY5lCSK": "<div class=\"swade-core\">\n<p>Nicht jeder hat Eiswasser in den Adern. Dein Held kann kein Blut sehen und hat große Angst davor, verletzt zu werden. Er erleidet einen Abzug von -2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04fear0000000000#furchtproben]{Furchtproben} und wenn er @UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern} widersteht.</p>\n</div>",
+  "zpvG6oYNcgpaM4my": "<div class=\"swade-core\">\n<p>Charaktere, die gut mit ihrem Gewicht zurechtkommen, wählen das Talent <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.wKCK3CuIuwEMzRKz]{Kräftig}</em>. Andere sind fettleibig. Ein Charakter kann nicht gleichzeitig <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.wKCK3CuIuwEMzRKz]{Kräftig}</em> und <em>Fettleibig</em> sein, und dieses @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} kann deine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03sizeandscale00]{Größe} nicht über +3 anheben.</p>\n<p>Die <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03sizeandscale00]{Größe}</em> (und somit @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit}) eines fettleibigen Helden steigt um +1. Seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} sinkt um -1, und sein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel} wird um einen Typ verringert (Minimum W4). Wenn es um getragene Rüstung und Ausrüstung (nicht Waffen) geht, wird seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Stärke} als um einen Würfeltyp niedriger behandelt. Er hat auch unter Umständen Schwierigkeiten, Rüstung und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor02gear00.JournalEntryPage.02commongearta00]{Kleidung} zu finden, die passt, oder sich an enge Orte zu begeben.</p>\n</div>",
+  "0UALfHf6bjfMUezZ": "<div class=\"swade-core\">\n<p>Dieser Griesgram ist übellaunig und streitlustig. Es fällt ihm schwer, etwas Nettes für andere zu tun, er lässt sich für seine Mühen bezahlen, benimmt sich daneben, selbst wenn man ihn belohnt oder ihm einen Gefallen tut. Neben den zu erwartenden rollenspielerischen Problemen ziehen fiese Charaktere -1 von @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben} ab.</p>\n</div>",
+  "6xJV6hjIg6fFuoyS": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Viele schließen vom Äußeren aufs Innere. Allerdings ist das für diese unglückselige Person nicht von Vorteil. Sie erleidet einen Abzug von -1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben}, oder -2, wenn sie ein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweres} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} ausgewählt hat.</p>\n</div>",
+  "ZF4c6b8VNGtvCtCp": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Der Held ist 12&nbsp;bis 15 Jahre alt (in menschlichen Jahren &ndash; passe dies für andere Abstammungen an). Er hat nur 4&nbsp;Punkte für seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Attribute} anstelle der üblichen&nbsp;5, und 10 Fertigkeitspunkte anstelle von 12. Er könnte auch unter rechtlichen Einschränkungen leiden, die vom Setting abhängen (er darf nicht Auto fahren, keine Waffe besitzen oder Ähnliches).</p>\n<p>Andererseits haben junge Leute oft ziemlich viel Glück. Sie erhalten zu Beginn einer jeden Spielsitzung einen zusätzlichen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Benny} (dies ist kumulativ zu anderen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01edges000000000]{Talenten} wie <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.7huwXlataZ2OaQXL]{Glück}</em> oder <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.2mbFmjLj5liENPVl]{Großes Glück}</em>). Die meisten jungen Charaktere sollten auch das @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} <em>@UUID[Compendium.swade-core-rules.swade-hindrances.Item.1NFYIxXLjVyPUUxJ]{Klein}</em> wählen, doch dies ist nicht verpflichtend.</p>\n<p>Bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweren} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} ist der Charakter sehr jung (8 bis 11 Jahre alt). Er hat nur 3 Punkte für seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Attribute} und 10 für Fertigkeiten, sowie das Handicap <em>@UUID[Compendium.swade-core-rules.swade-hindrances.Item.1NFYIxXLjVyPUUxJ]{Klein}</em>. Sehr junge Helden ziehen zu Beginn einer jeden Spielsitzung zwei zusätzliche @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Bennys}.</p>\n</div>",
+  "H0BtmXBb2bNNa6Rf": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Der Held ist 12&nbsp;bis 15 Jahre alt (in menschlichen Jahren &ndash; passe dies für andere Abstammungen an). Er hat nur 4&nbsp;Punkte für seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Attribute} anstelle der üblichen&nbsp;5, und 10 Fertigkeitspunkte anstelle von 12. Er könnte auch unter rechtlichen Einschränkungen leiden, die vom Setting abhängen (er darf nicht Auto fahren, keine Waffe besitzen oder Ähnliches).</p>\n<p>Andererseits haben junge Leute oft ziemlich viel Glück. Sie erhalten zu Beginn einer jeden Spielsitzung einen zusätzlichen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Benny} (dies ist kumulativ zu anderen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01edges000000000]{Talenten} wie <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.7huwXlataZ2OaQXL]{Glück}</em> oder <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.2mbFmjLj5liENPVl]{Großes Glück}</em>). Die meisten jungen Charaktere sollten auch das @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} <em>@UUID[Compendium.swade-core-rules.swade-hindrances.Item.1NFYIxXLjVyPUUxJ]{Klein}</em> wählen, doch dies ist nicht verpflichtend.</p>\n<p>Bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweren} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} ist der Charakter sehr jung (8 bis 11 Jahre alt). Er hat nur 3 Punkte für seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Attribute} und 10 für Fertigkeiten, sowie das Handicap <em>@UUID[Compendium.swade-core-rules.swade-hindrances.Item.1NFYIxXLjVyPUUxJ]{Klein}</em>. Sehr junge Helden ziehen zu Beginn einer jeden Spielsitzung zwei zusätzliche @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Bennys}.</p>\n</div>",
+  "jqsyDcDjcUIunbLP": "<div class=\"swade-core\">\n<p>Dieser Abenteurer ist ziemlich dürr, klein oder beides. Seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03sizeandscale00]{Größe} wird um -1 verringert, wodurch auch seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} sinkt. Die <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03sizeandscale00]{Größe}</em> kann nicht unter -1 sinken, doch der Abzug auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} ist kumulativ. Ein kleiner Halbling hat beispielsweise <em>Größe</em> -1, verliert aber einen zusätzlichen Punkt Robustheit.</p>\n</div>",
+  "koJmsYJdoxQ0F82G": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Eine Behinderung oder eine alte Verletzung schränken die Bewegungsfähigkeit des Helden ein. Bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{leichten} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} sinkt seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} um -1 und sein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel} verringert sich um einen Würfeltyp (wenn er einen W4 hat, verringere ihn auf W4-1). Bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweren} Handicap sinkt die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} um -2, der Sprintwürfel verringert sich um einen Würfeltyp und er zieht -2 von @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikproben} und Proben ab, um <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletik}</em> zu widerstehen (wie zum Beispiel bei <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03test0000000000]{Herausfordern}</em> oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03grappling00000]{Ringen}).</p>\n<p>Langsame Charaktere dürfen nicht gleichzeitig <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.WUNQjbr2nbUlvnR9]{Flink}</em> sein.</p>\n<p><strong>Prothesen:</strong> Ein Charakter mit der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{leichten} Version dieses @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicaps} könnte eine Prothese haben. Wenn die Prothese verloren geht, erleidet er die Auswirkungen der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweren} Version von <em>Langsam</em>.</p>\n<p><strong>Rollstuhl:</strong> Ab dem viktorianischen Zeitalter können langsame Helden ohne Kosten das Spiel mit einem manuellen Rollstuhl beginnen. In der Moderne (1980 und später) kann der Charakter auch einen ultraleichten oder energiebetriebenen Rollstuhl verwenden.</p>\n<p>Alle Rollstühle erfordern relativ glatten Boden, um sie zu verwenden (Entscheidung der SL).</p>\n<ul>\n<li>MANUELL: Die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} entspricht dem halben @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikwert} (Maximum 3), und du kannst nicht sprinten.</li>\n<li>ULTRALEICHT: Die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} entspricht dem @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikwürfel}, und du kannst mit einem W4 (leicht) oder einem W4-1 (schwer) sprinten.</li>\n<li>ENERGIEBETRIEBEN: @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} 6 auf flachem Boden, Bewegungsweite 3 auf unebenem Boden, Sprinten ist nicht möglich. Die meisten energiebetriebenen Rollstühle können ungefähr 15 km weit fahren, ehe sie wieder aufgeladen werden müssen.</li>\n</ul>\n</div>",
+  "sx7Da1rKR9pUAfZG": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Eine Behinderung oder eine alte Verletzung schränken die Bewegungsfähigkeit des Helden ein. Bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{leichten} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} sinkt seine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} um -1 und sein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel} verringert sich um einen Würfeltyp (wenn er einen W4 hat, verringere ihn auf W4-1). Bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweren} Handicap sinkt die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} um -2, der Sprintwürfel verringert sich um einen Würfeltyp und er zieht -2 von @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikproben} und Proben ab, um <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletik}</em> zu widerstehen (wie zum Beispiel bei <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03test0000000000]{Herausfordern}</em> oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03grappling00000]{Ringen}).</p>\n<p>Langsame Charaktere dürfen nicht gleichzeitig <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.WUNQjbr2nbUlvnR9]{Flink}</em> sein.</p>\n<p><strong>Prothesen:</strong> Ein Charakter mit der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{leichten} Version dieses @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicaps} könnte eine Prothese haben. Wenn die Prothese verloren geht, erleidet er die Auswirkungen der @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweren} Version von <em>Langsam</em>.</p>\n<p><strong>Rollstuhl:</strong> Ab dem viktorianischen Zeitalter können langsame Helden ohne Kosten das Spiel mit einem manuellen Rollstuhl beginnen. In der Moderne (1980 und später) kann der Charakter auch einen ultraleichten oder energiebetriebenen Rollstuhl verwenden.</p>\n<p>Alle Rollstühle erfordern relativ glatten Boden, um sie zu verwenden (Entscheidung der SL).</p>\n<ul>\n<li>MANUELL: Die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} entspricht dem halben @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikwert} (Maximum 3), und du kannst nicht sprinten.</li>\n<li>ULTRALEICHT: Die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} entspricht dem @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikwürfel}, und du kannst mit einem W4 (leicht) oder einem W4-1 (schwer) sprinten.</li>\n<li>ENERGIEBETRIEBEN: @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} 6 auf flachem Boden, Bewegungsweite 3 auf unebenem Boden, Sprinten ist nicht möglich. Die meisten energiebetriebenen Rollstühle können ungefähr 15 km weit fahren, ehe sie wieder aufgeladen werden müssen.</li>\n</ul>\n</div>",
   "qco7WaIGiyhFSZlM": "<div class=\"swade-core\">\n<p>Dank Schwimmbädern, mühelosen Reisen zu Seen und Stränden oder bewusster Erziehung können die meisten Leute im 21. Jahrhundert schwimmen. Historisch gesehen allerdings konnten Leute, die nicht an einem gemäßigten Gewässer aufgewachsen sind, das nicht.</p>\n<p>Charaktere mit diesem Handicap erleiden einen Abzug von -2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.qc2GOKFIXIJEpTw1]{Athletikproben}, wenn sie schwimmen, und jeder Zoll, den sie sich im Wasser bewegen, kostet sie 3&ldquo; @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Bewegungsweite}. Siehe auch @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04drowning000000]{Ertrinken}.</p>\n</div>",
-  "Ty8J9BtdGdP6IOKW": "<div class=\"swade-core\">\n<p>Dein Held hat ein bisschen weniger Glück als die meisten. Er erhält einen Benny weniger pro Spielsitzung als normal. Ein Charakter kann nicht gleichzeitig Pech und @UUID[Compendium.swade-core-rules.swade-edges.Item.7huwXlataZ2OaQXL]{Glück} haben.</p>\n</div>",
-  "tuFvcLdagY2QYrDZ": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Phobien sind überwältigende und irrationale Ängste, die den Verstand eines Helden heimsuchen. Wenn er sich in Gegenwart seiner Phobie befindet (Entscheidung der SL, aber normalerweise in Sichtweite) zieht er bei einem leichten Handicap 1 von allen Eigenschaftsproben ab, bei einem schweren Handicap 2.</p>\n<p>Phobien sollten nicht zu offensichtlich sein &ndash; jeder sollte beispielsweise Angst vor Vampiren haben, also ist das keine Phobie, sondern gesunder Menschenverstand. Stattdessen sollte sich eine Phobie auf ein zufälliges Element fokussieren, das sein Verstand mit dem verursachenden Ereignis in Verbindung bringt. Denk daran: Phobien sind irrationale Ängste.</p>\n</div>",
-  "UnNtoqgwBNQWSnzM": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Phobien sind überwältigende und irrationale Ängste, die den Verstand eines Helden heimsuchen. Wenn er sich in Gegenwart seiner Phobie befindet (Entscheidung der SL, aber normalerweise in Sichtweite) zieht er bei einem leichten Handicap 1 von allen Eigenschaftsproben ab, bei einem schweren Handicap 2.</p>\n<p>Phobien sollten nicht zu offensichtlich sein &ndash; jeder sollte beispielsweise Angst vor Vampiren haben, also ist das keine Phobie, sondern gesunder Menschenverstand. Stattdessen sollte sich eine Phobie auf ein zufälliges Element fokussieren, das sein Verstand mit dem verursachenden Ereignis in Verbindung bringt. Denk daran: Phobien sind irrationale Ängste.</p>\n</div>",
-  "QAwbE4LSBKoZTFjY": "<div class=\"swade-core\">\n<p>Dein Warmduscher ist einfach nicht besonders bedrohlich. Vielleicht ist er ein bisschen speckig um die Körpermitte, hat ein zu nettes Gesicht oder eine sehr sanfte Stimme. Was auch immer das Problem ist, er hat Schwierigkeiten damit, wie ein harter Kerl auszusehen. Er zieht 2 ab, wenn er @UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern}-Proben ablegt.</p>\n</div>",
-  "i6HdHYHtjqXOGBqZ": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Die Augen deines Helden sind nicht mehr, was sie einmal waren. Er erleidet einen Abzug von -1 auf alle Eigenschaftswürfe, die von Sicht abhängen (wie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Fernkampfangriffe} und @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmungsproben}), oder -2, wenn du ein schweres Handicap hast.</p>\n<p>In Settings, in denen Brillen verfügbar sind, negieren sie den Abzug, solange du sie trägst. Wenn eine Brille im Kampf verloren geht oder zerbricht (die Wahrscheinlichkeit beträgt 50%, wenn der Charakter eine Wunde einsteckt, stürzt oder ein andere Art von Verletzung erleidet), ist der Charakter bis zum Ende seines nächsten Zugs @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00]{Abgelenkt} (und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00]{Verwundbar} im Fall eines schweren Handicaps).</p>\n</div>",
-  "ag8GEXf4cSMQWElk": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Die Augen deines Helden sind nicht mehr, was sie einmal waren. Er erleidet einen Abzug von -1 auf alle Eigenschaftswürfe, die von Sicht abhängen (wie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Fernkampfangriffe} und @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmungsproben}), oder -2, wenn du ein schweres Handicap hast.</p>\n<p>In Settings, in denen Brillen verfügbar sind, negieren sie den Abzug, solange du sie trägst. Wenn eine Brille im Kampf verloren geht oder zerbricht (die Wahrscheinlichkeit beträgt 50%, wenn der Charakter eine Wunde einsteckt, stürzt oder ein andere Art von Verletzung erleidet), ist der Charakter bis zum Ende seines nächsten Zugs @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00]{Abgelenkt} (und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00]{Verwundbar} im Fall eines schweren Handicaps).</p>\n</div>",
-  "tL1IWFQH6IklcvnK": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Charaktere, die ihr Gehör ganz oder zum Teil verloren haben, haben diesen Nachteil. Bei einem leichten Handicap erleidet der Charakter einen Abzug von -4 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmungsproben}, die mit Gehör zu tun haben, zum Beispiel wenn er bei lauten Geräuschen aufwachen soll. Ein schweres Handicap bedeutet, dass der Charakter taub ist. Er kann nicht hören und scheitert automatisch bei allen Wahrnehmungsproben, die auf Gehör basieren.</p>\n<p>Hörgeräte verringern den Abzug um 2, erfordern aber Batterien, und wenn der Charakter eine Wunde einsteckt, stürzt oder eine andere Art Verletzung erleidet, besteht eine Chance von 50%, dass sie herausfallen.</p>\n</div>",
-  "6xJV6ijIg6fFuoyS": "<div class=\"swade-core\">\n<p>Dein Held achtet nicht besonders auf die Welt, die ihn umgibt, und findet nicht einmal einen Heuhaufen in einem Häufchen Nadeln.</p>\n<p>Er erleidet -1 auf Proben mit @UUID[Compendium.swade-core-rules.swade-skills.Item.su7eyijoB0RFpRB1]{Allgemeinwissen} und @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmung}.</p>\n</div>",
-  "YODh1z4EGLXlywaF": "<div class=\"swade-core\">\n<p>Dein Held zögert in Stresssituationen. Ziehe zwei @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03soakrolls00000]{Aktionskarten} im Kampf und verwende die schlechtere. Wenn du einen Joker ziehst, kannst du ihn normal verwenden und das Handicap für die Runde ignorieren (deshalb ist es auch nur ein leichtes Handicap, weil es tatsächlich die Chancen erhöht, einen Joker zu ziehen!).</p>\n<p>Zögerliche Charaktere können nicht die Talente @UUID[Compendium.swade-core-rules.swade-edges.Item.H1xRqRutivEASOge]{Schnell} oder @UUID[Compendium.swade-core-rules.swade-edges.Item.zRpf7fTG1tykwKAs]{Kühler Kopf} wählen.</p>\n</div>",
+  "Ty8J9BtdGdP6IOKW": "<div class=\"swade-core\">\n<p>Dein Held hat ein bisschen weniger Glück als die meisten. Er erhält einen Benny weniger pro Spielsitzung als normal. Ein Charakter kann nicht gleichzeitig <em>Pech</em> und <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.7huwXlataZ2OaQXL]{Glück}</em> haben.</p>\n</div>",
+  "tuFvcLdagY2QYrDZ": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Phobien sind überwältigende und irrationale Ängste, die den Verstand eines Helden heimsuchen. Wenn er sich in Gegenwart des Auslösers seiner Phobie befindet (Entscheidung der SL, aber normalerweise in Sichtweite) zieht er bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{leichten} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} -1 von allen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#eigenschaftsproben]{Eigenschaftsproben} ab, bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweren} Handicap -2.</p>\n<p>Phobien sollten nicht zu offensichtlich sein &ndash; jeder sollte beispielsweise Angst vor Vampiren haben, also ist das keine Phobie, sondern gesunder Menschenverstand. Stattdessen sollte sich eine Phobie auf ein zufälliges Element fokussieren, das sein Verstand mit dem verursachenden Ereignis in Verbindung bringt. Denk daran: Phobien sind <em>irrationale</em> Ängste.</p>\n</div>",
+  "UnNtoqgwBNQWSnzM": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Phobien sind überwältigende und irrationale Ängste, die den Verstand eines Helden heimsuchen. Wenn er sich in Gegenwart des Auslösers seiner Phobie befindet (Entscheidung der SL, aber normalerweise in Sichtweite) zieht er bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{leichten} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} -1 von allen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#eigenschaftsproben]{Eigenschaftsproben} ab, bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweren} Handicap -2.</p>\n<p>Phobien sollten nicht zu offensichtlich sein &ndash; jeder sollte beispielsweise Angst vor Vampiren haben, also ist das keine Phobie, sondern gesunder Menschenverstand. Stattdessen sollte sich eine Phobie auf ein zufälliges Element fokussieren, das sein Verstand mit dem verursachenden Ereignis in Verbindung bringt. Denk daran: Phobien sind <em>irrationale</em> Ängste.</p>\n</div>",
+  "QAwbE4LSBKoZTFjY": "<div class=\"swade-core\">\n<p>Ein Warmduscher ist einfach nicht besonders bedrohlich. Vielleicht ist er ein bisschen speckig um die Körpermitte, hat ein zu nettes Gesicht oder eine sehr sanfte Stimme. Was auch immer das Problem ist, er hat Schwierigkeiten damit, wie ein harter Kerl auszusehen. Er zieht -2 ab, wenn er @UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern}-@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000#eigenschaftsproben]{Proben} ablegt.</p>\n</div>",
+  "i6HdHYHtjqXOGBqZ": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Die Augen deines Helden sind nicht mehr, was sie einmal waren. Er erleidet einen Abzug von -1 auf alle Eigenschaftswürfe, die von Sicht abhängen (wie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Fernkampfangriffe} und @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmungsproben}), oder -2, wenn du ein schweres Handicap hast.</p>\n<p>In Settings, in denen Brillen verfügbar sind, negieren sie den Abzug, solange du sie trägst. Wenn eine Brille im Kampf verloren geht oder zerbricht (die Wahrscheinlichkeit beträgt 50%, wenn der Charakter eine <em>Wunde</em> einsteckt, stürzt oder ein andere Art von Verletzung erleidet), ist der Charakter bis zum Ende seines nächsten Zugs <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00]{Abgelenkt}</em> (und <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00]{Verwundbar}</em> im Fall eines schweren Handicaps).</p>\n</div>",
+  "ag8GEXf4cSMQWElk": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Die Augen deines Helden sind nicht mehr, was sie einmal waren. Er erleidet einen Abzug von -1 auf alle Eigenschaftswürfe, die von Sicht abhängen (wie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03attacks0000000]{Fernkampfangriffe} und @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmungsproben}), oder -2, wenn du ein schweres Handicap hast.</p>\n<p>In Settings, in denen Brillen verfügbar sind, negieren sie den Abzug, solange du sie trägst. Wenn eine Brille im Kampf verloren geht oder zerbricht (die Wahrscheinlichkeit beträgt 50%, wenn der Charakter eine <em>Wunde</em> einsteckt, stürzt oder ein andere Art von Verletzung erleidet), ist der Charakter bis zum Ende seines nächsten Zugs <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00]{Abgelenkt}</em> (und <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03distractedan00]{Verwundbar}</em> im Fall eines schweren Handicaps).</p>\n</div>",
+  "tL1IWFQH6IklcvnK": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Charaktere, die ihr Gehör ganz oder zum Teil verloren haben, besitzen diesen Nachteil. Bei einem @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{leichten} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} erleidet der Charakter einen Abzug von -4 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmungsproben}, die mit Gehör zu tun haben, zum Beispiel wenn er bei lauten Geräuschen aufwachen soll. Ein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweres} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} bedeutet, dass der Charakter taub ist. Er kann nicht hören und scheitert automatisch bei allen @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmungsproben}, die auf Gehör basieren.</p>\n<p>Hörgeräte verringern den Abzug um 2, erfordern aber Batterien, und wenn der Charakter eine <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunde}</em> einsteckt, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04hazards0000000]{stürzt} oder eine andere Art @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04hazards0000000]{Verletzung} erleidet, besteht eine Chance von 50%, dass sie herausfallen.</p>\n</div>",
+  "6xJV6ijIg6fFuoyS": "<div class=\"swade-core\">\n<p>Dein Held achtet nicht besonders auf die Welt, die ihn umgibt, und findet nicht einmal einen Heuhaufen in einem Häufchen Nadeln.</p>\n<p>Er erleidet -1 auf Proben mit <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.su7eyijoB0RFpRB1]{Allgemeinwissen}</em> und <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmung}</em>.</p>\n</div>",
+  "YODh1z4EGLXlywaF": "<div class=\"swade-core\">\n<p>Dein Held zögert in Stresssituationen. Ziehe zwei @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03actioncardsi00]{Aktionskarten} im Kampf und verwende die schlechtere. Wenn du einen Joker ziehst, kannst du ihn normal verwenden und das Handicap für die Runde ignorieren (deshalb ist es auch nur ein leichtes Handicap, weil es tatsächlich die Chancen erhöht, einen Joker zu ziehen!).</p>\n<p>Zögerliche Charaktere können nicht die Talente <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.H1xRqRutivEASOge]{Schnell}</em> oder <em>@UUID[Compendium.swade-core-rules.swade-edges.Item.zRpf7fTG1tykwKAs]{Kühler Kopf}</em> wählen.</p>\n</div>",
   "gymMrzYNFsuZnJIx": "<p>Avionen sind aufmerksamer als die meisten. Sie beginnen mit einem W6 in @UUID[Compendium.swade-core-rules.swade-skills.Item.Y0545TlaAqRRE2P0]{Wahrnehmung} (anstelle eines W4) und können die Fertigkeit auf W12+1 anheben.</p>",
-  "JBptc54WI3H4IHCr": "<p>Die Menschen, die diese zerstörte Erde geerbt haben, beginnen das Spiel mit einem W6 in Konstitution anstelle eines W4. Das erhöht ihre maximale Konstitution auf W12+1.</p>",
-  "F2QuNNyDj3urPX6W": "<p>Elfen sind anmutig und geschickt. Sie beginnen mit einem W6 in Geschicklichkeit anstatt einem W4. Das erhöht ihre maximale Geschicklichkeit auf W12+1.</p>",
-  "PdIwZKW9aqtZ9UbV": "<p>Halblinge sind allgemein sehr optimistische Kreaturen. Sie beginnen mit einem W6 in Willenskraft anstatt einem W4. Das erhöht ihre maximale Willenskraft auf W12+1.</p>",
-  "yAvbCcTj29muJN56": "<p>Verringere die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} des Charakters um 1 und seinen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel} um einen Schritt.</p>",
-  "r5afuqrfLsC8blhj": "<p>Alle Himmlischen beginnen mit einem W6 in @UUID[Compendium.swade-core-rules.swade-skills.Item.5qXzjDHdjaeYnBod]{Glaube}. Das erhöht ihren maximalen Glauben auf W12+1.</p>",
+  "JBptc54WI3H4IHCr": "<p>Die Menschen, die diese zerstörte Erde geerbt haben, beginnen das Spiel mit einem W6 in Konstitution anstelle eines W4. Das erhöht ihre maximale <em>Konstitution</em> auf W12+1.</p>",
+  "F2QuNNyDj3urPX6W": "<p>Elfen sind gewandt und grazil. Sie beginnen mit einem W6 in <em>Geschicklichkeit</em> statt mit einem W4. Das erhöht ihre maximale <em>Geschicklichkeit</em> auf W12+1.</p>",
+  "PdIwZKW9aqtZ9UbV": "<p>Halblinge sind allgemein sehr optimistische Kreaturen. Sie beginnen mit einem W6 in <em>Willenskraft</em> anstatt einem W4. Das erhöht ihre maximale <em>Willenskraft</em> auf W12+1.</p>",
+  "yAvbCcTj29muJN56": "<p>Verringere die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} des Charakters um -1 und seinen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel} um einen Schritt.</p>",
+  "r5afuqrfLsC8blhj": "<p>Alle Himmlischen beginnen mit einem W6 in <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.5qXzjDHdjaeYnBod]{Glaube}</em>. Das erhöht ihren maximalen <em>Glauben</em> auf W12+1.</p>",
   "zMGRA3gVb4YI1qD9": "<p>Ihre katzenhafte Anmut verleiht den Rakashanern einen W6 anstelle eines W4 in @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Geschicklichkeit}. Das erhöht ihre maximale Geschicklichkeit auf W12+1.</p>",
-  "9rgZKfkcra1cRZyo": "<p>Zwerge haben im Vergleich zu den meisten anderen Völkern kurze Beine. Verringere ihre @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} um 1 und ihren @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel} um einen Schritt.</p>",
+  "9rgZKfkcra1cRZyo": "<p>Zwerge haben im Vergleich zu den meisten anderen Völkern kurze Beine. Verringere ihre @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Bewegungsweite} um -1 und ihren @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel} um einen Schritt.</p>",
   "ZkcNk6MSpkDDGpMT": "<p>Zwerge sind kräftig und knallhart. Sie beginnen mit einem W6 in Konstitution anstatt einem W4. Das erhöht ihre maximale Konstitution auf W12+1.</p>",
   "LpBn1TUzHNV3VFRW": "<div class=\"swade-core\">\n<p><span class=\"fontstyle0\">Die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Bewegungsweite} des Charakters steigt um +2, und sein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel} wird um einen Würfeltyp verbessert.</span></p>\n<p><strong>Wert:</strong> 2</p>\n<p><strong>Maximum:</strong> 2</p>\n</div>",
   "iTV63p0YQXWZF3rt": "<article class=\"swade-core\">Halblinge bekommen einen zusätzlichen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03bennies0000000]{Benny} pro Spielsitzung.</article>",
-  "zQkvgqw1kUtgBIij": "<div class=\"swade-core\">\n<p>Die Wesenheit ist kleiner als der Durchschnitt, was ihre @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03sizeandscale00]{Größe} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000]{Robustheit} um &ndash;1 verringert (siehe die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06sizetable00000]{Größentabelle}).</p>\n<p><strong>Wert:</strong> -1</p>\n<p><strong>Maximum:</strong> 1</p>\n</div>",
-  "fUoz3zZ3fcf4Ozjb": "<div class=\"swade-core\">\n<p>Die Mitglieder dieser Abstammung haben eine Abneigung gegen ein anderes Volk, das in dem Setting recht weit verbreitet ist. Sie erleiden einen Abzug von &ndash;2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben}, wenn sie mit ihren Rivalen sprechen müssen, und sie werden auch bei kleinen Provokationen schnell feindselig. Dies kann nur einmal pro Abstammung ausgewählt werden.</p>\n<p><strong>Wert:</strong> -1</p>\n<p><strong>Maximum:</strong> Unbegrenzt</p>\n</div>",
-  "zk4W4mwYBCR70M1H": "<div class=\"swade-core\">\n<p>Erde, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04fire0000000000]{Feuer}, Luft und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04drowning000000]{Wasser} stellen die Grundlage der Elementarreiche dar, in denen seltsame, unergründliche Kreaturen leben.</p>\n<p>Elementare haben Körper aus purer Erde, Feuer, Luft oder Wasser, und ignorieren somit zusätzlichen Schaden durch @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03calledshots000]{Angesagte Ziele}, ignorieren 1 Punkt @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge}, atmen nicht, essen nicht und sind immun gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04poison00000000]{Gifte} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04disease0000000]{Krankheiten}. Sie können nur über Magie oder @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03healing0000000]{Natürliche Heilung} geheilt werden.</p>\n</div>",
-  "kLw0l3pGFffK3kGc": "<div class=\"swade-core\">\n<p>Roboter, Golems und andere belebte Objekte werden kollektiv als Konstrukte bezeichnet. Einige sind intelligente Wesen, andere bloße Automaten, die dem Willen ihres Meisters folgen.</p>\n<p>Was auch immer ihre Ursprünge und ihr Material sind, Konstrukte haben mehrere Vorteile gegenüber Kreaturen aus Fleisch und Blut.</p>\n<p>Konstrukte addieren +2, wenn sie Erholungsproben gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen} ablegen, ignorieren 1 Punkt @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge}, atmen nicht, essen nicht und sind immun gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04disease0000000]{Krankheiten} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04poison00000000]{Gifte}, verbluten nicht, und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunden} werden mit @UUID[Compendium.swade-core-rules.swade-skills.Item.lTxygYQbGn9OoxFz]{Reparieren} anstelle von @UUID[Compendium.swade-core-rules.swade-skills.Item.Syo1BvITMeRV2Aat]{Heilen} entfernt, ohne &bdquo;@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03healing0000000]{Goldene Stunde}&ldquo;.</p>\n</div>",
-  "URRGGtopX2gc5a8M": "<article class=\"swade-core\">\n<ul>\n<li><strong>Schnell:</strong> W10 @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel}.</li>\n</ul>\n</article>",
-  "R3mMga1S6dPN1jeF": "<div class=\"swade-core\">\n<ul>\n<li><strong>Schwarm: </strong>+2 auf Erholung von @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen}, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade} +2. Schwärme bestehen aus vielen kleinen Kreaturen, daher richten Hieb- und Stichwaffen keinen echten Schaden an. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03areaeffectat00]{Flächeneffektangriffe} funktionieren normal, und ein Charakter kann zutreten, um jede Runde seinen Schaden in @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Stärke} zu verursachen. Manche Schwärme (Bienen, Hornissen, Vögel) können durch vollständiges Untertauchen in Wasser abgewehrt werden.</li>\n</ul>\n</article>",
-  "rj1JKO8r0JXyd1K6": "<div class=\"swade-core\">\n<p>Zombies, Skelette und ähnliche fleischgewordene Schrecken sind besonders schwer zu zerstören.</p>\n<p>Sie addieren +2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000]{Robustheit} und Erholungsproben gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen}, ignorieren zusätzlichen Schaden durch @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03calledshots000]{Angesagte Ziele}, ignorieren 1 Punkt @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge}, müssen nicht atmen oder essen und sind immun gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04poison00000000]{Gifte} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04disease0000000]{Krankheit}, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Verbluten} nicht und können nur mit magischer @UUID[Compendium.swade-core-rules.swade-powers.Item.R7PJ0KAU43GgLQC9]{Heilung} geheilt werden.</p>\n</div>",
-  "We48tELFzE9qCZ5E": "<div class=\"swade-core\">\n<p>Elite-@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Statisten} sind widerstandsfähiger als üblich. Dazu könnten besonders gezüchtete Orks in einem Fantasy-Setting, besonders harte Schläger oder Agenten in der Moderne, oder sogar mutierte Tiere, die im Labor eines verrückten Wissenschaftlers&nbsp;erschaffen wurden, gehören.</p>\n<p>Widerstandsfähige @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Statisten} können eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunde} erleiden, ehe sie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Ausgeschaltet} sind. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Wildcards} können nicht Widerstandfähig oder @UUID[Compendium.swade-core-rules.swade-specialabilities.Item.ckc8WGlXl9uWsyWH]{Sehr Widerstandsfähig} sein. Die Fähigkeiten existieren, um ausgewählte Statisten etwas näher an die Helden und Schurken heranzubringen, die sie anführen.</p>\n</div>",
-  "LKZ0RCTOAcBQOFDL": "<div class=\"swade-core\">\n<p>Elite-@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Statisten} sind widerstandsfähiger als üblich. Dazu könnten besonders gezüchtete Orks in einem Fantasy-Setting, besonders harte Schläger oder Agenten in der Moderne, oder sogar mutierte Tiere, die im Labor eines verrückten Wissenschaftlers&nbsp;erschaffen wurden, gehören.</p>\n<p>Widerstandsfähige @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Statisten} können eine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunde} erleiden, ehe sie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Ausgeschaltet} sind. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Wildcards} können nicht Widerstandfähig oder @UUID[Compendium.swade-core-rules.swade-specialabilities.Item.ckc8WGlXl9uWsyWH]{Sehr Widerstandsfähig} sein. Die Fähigkeiten existieren, um ausgewählte Statisten etwas näher an die Helden und Schurken heranzubringen, die sie anführen.</p>\n</div>",
-  "A9beVwR3yV8v8o83": "<div class=\"swade-core\">\n<p>Sehr zähe oder entschlossene Kreaturen fallen nicht durch kleinere Verletzungen, egal wie viele sie erleiden. Ein ordentlicher Treffer ist notwendig, um eine dieser hartnäckigen Kreaturen zu Fall zu bringen. Wenn die Bestie @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen} ist, verursacht ein zweites Angeschlagen-Ergebnis keine @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunde}.</p>\n</div>",
+  "zQkvgqw1kUtgBIij": "<div class=\"swade-core\">\n<p>Die Wesenheit ist kleiner als der Durchschnitt, was ihre <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03sizeandscale00]{Größe}</em> und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheit} um -1 verringert (siehe die @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor06bestia.JournalEntryPage.06sizetable00000]{Größentabelle}).</p>\n<p><strong>Wert:</strong> -1</p>\n<p><strong>Maximum:</strong> 1</p>\n</div>",
+  "fUoz3zZ3fcf4Ozjb": "<div class=\"swade-core\">\n<p>Die Mitglieder dieser Abstammung haben eine Abneigung gegen ein anderes Volk, das in dem Setting recht weit verbreitet ist. Sie erleiden einen Abzug von -2 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben}, wenn sie mit ihren Rivalen sprechen müssen, und sie werden auch bei kleinen Provokationen schnell feindselig. Dies kann nur einmal pro Abstammung ausgewählt werden.</p>\n<p><strong>Wert:</strong> -1</p>\n<p><strong>Maximum:</strong> Unbegrenzt</p>\n</div>",
+  "zk4W4mwYBCR70M1H": "<div class=\"swade-core\">\n<p>Erde, Feuer, Luft und Wasser stellen die Grundlage der Elementarreiche dar, in denen seltsame, unergründliche Kreaturen leben.</p>\n<p>Elementare haben Körper aus purer Erde, Feuer, Luft oder Wasser, und ignorieren somit zusätzlichen Schaden durch <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03calledshots000]{Angesagte Ziele}</em>, ignorieren 1 Punkt @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge}, atmen nicht, essen nicht und sind immun gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04poison00000000]{Gifte} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04disease0000000]{Krankheiten}. Sie können nur über Magie oder <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03healing0000000]{Natürliche Heilung}</em> geheilt werden.</p>\n</div>",
+  "kLw0l3pGFffK3kGc": "<div class=\"swade-core\">\n<p>Roboter, Golems und andere belebte Objekte werden kollektiv als <em>Konstrukte</em> bezeichnet. Einige sind intelligente Wesen, andere bloße Automaten, die dem Willen ihres Meisters folgen.</p>\n<p>Was auch immer ihre Ursprünge und ihr Material sind, Konstrukte haben mehrere Vorteile gegenüber Kreaturen aus Fleisch und Blut.</p>\n<p>Konstrukte addieren +2, wenn sie Erholungsproben gegen <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen}</em> ablegen, ignorieren 1 Punkt @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge}, atmen nicht, essen nicht und sind immun gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04disease0000000]{Krankheiten} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04poison00000000]{Gifte}, verbluten nicht, und <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunden}</em> werden mit <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.lTxygYQbGn9OoxFz]{Reparieren}</em> anstelle von @UUID[Compendium.swade-core-rules.swade-powers.Item.R7PJ0KAU43GgLQC9]{Heilung} entfernt, ohne &bdquo;@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03healing0000000]{Goldene Stunde}&ldquo;.</p>\n</div>",
+  "URRGGtopX2gc5a8M": "<article class=\"swade-core\">\n<p>W10 @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03movement000000]{Sprintwürfel}.</p>\n</article>",
+  "R3mMga1S6dPN1jeF": "<div class=\"swade-core\">\n<p>+2 auf Erholung von @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen}, @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Parade} +2. Schwärme bestehen aus vielen kleinen Kreaturen, daher richten Hieb- und Stichwaffen keinen echten Schaden an. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03areaeffectat00]{Flächeneffektangriffe} funktionieren normal, und ein Charakter kann zutreten, um jede Runde seinen Schaden in @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01traits00000000]{Stärke} zu verursachen. Manche Schwärme (Bienen, Hornissen, Vögel) können durch vollständiges Untertauchen in Wasser abgewehrt werden. Schwärme sind nicht intelligent und nutzen keine Mehrfachaktionen, Herausforderungen, etc.</p>\n</div>",
+  "rj1JKO8r0JXyd1K6": "<div class=\"swade-core\">\n<p>@UUID[Compendium.swade-core-rules.swade-bestiary.Actor.CFTqZFD29ecgs9ng]{Zombies}, @UUID[Compendium.swade-core-rules.swade-bestiary.Actor.fvo4bjrQbIr2wSAg]{Skelette} und ähnliche fleischgewordene Schrecken sind besonders schwer zu zerstören.</p>\n<p>Sie addieren +2 auf @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#abgeleitete-werte]{Robustheits}- und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Willenskraftproben} zur Erholung von <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen}</em>, ignorieren zusätzlichen Schaden durch <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03calledshots000]{Angesagte Ziele}</em>, ignorieren 1 Punkt @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wundabzüge}, müssen nicht atmen oder essen und sind immun gegen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04poison00000000]{Gifte} und @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor04theadv.JournalEntryPage.04disease0000000]{Krankheit}, <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Verbluten}</em> nicht und können nur mit magischer <em>@UUID[Compendium.swade-core-rules.swade-powers.Item.R7PJ0KAU43GgLQC9]{Heilung}</em> geheilt werden.</p>\n</div>",
+  "We48tELFzE9qCZ5E": "<div class=\"swade-core\">\n<p>Elite-@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Statisten} sind widerstandsfähiger als üblich. Dazu könnten besonders gezüchtete @UUID[Compendium.swade-core-rules.swade-bestiary.Actor.AbCvyUk4cSZKMjv1]{Orks} in einem Fantasy-Setting, besonders harte Schläger oder Agenten in der Moderne, oder sogar mutierte Tiere, die im Labor eines verrückten Wissenschaftlers&nbsp;erschaffen wurden, gehören.</p>\n<p><em>Widerstandsfähige</em> @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Statisten} können eine <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunde}</em> erleiden, ehe sie <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00#ausgeschaltet]{Ausgeschaltet}</em> sind. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Wildcards} können nicht <em>Widerstandsfähig</em> oder <em>@UUID[Compendium.swade-core-rules.swade-specialabilities.Item.ckc8WGlXl9uWsyWH]{Sehr Widerstandsfähig}</em> sein. Die Fähigkeiten existieren, um ausgewählte Statisten etwas näher an die Helden und Schurken heranzubringen, die sie anführen.</p>\n</div>",
+  "LKZ0RCTOAcBQOFDL": "<div class=\"swade-core\">\n<p>Elite-@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Statisten} sind widerstandsfähiger als üblich. Dazu könnten besonders gezüchtete @UUID[Compendium.swade-core-rules.swade-bestiary.Actor.AbCvyUk4cSZKMjv1]{Orks} in einem Fantasy-Setting, besonders harte Schläger oder Agenten in der Moderne, oder sogar mutierte Tiere, die im Labor eines verrückten Wissenschaftlers&nbsp;erschaffen wurden, gehören.</p>\n<p><em>Widerstandsfähige</em> @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Statisten} können eine <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunde}</em> erleiden, ehe sie <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00#ausgeschaltet]{Ausgeschaltet}</em> sind. @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03wildcardsand00]{Wildcards} können nicht <em>Widerstandsfähig</em> oder <em>@UUID[Compendium.swade-core-rules.swade-specialabilities.Item.ckc8WGlXl9uWsyWH]{Sehr Widerstandsfähig}</em> sein. Die Fähigkeiten existieren, um ausgewählte Statisten etwas näher an die Helden und Schurken heranzubringen, die sie anführen.</p>\n</div>",
+  "A9beVwR3yV8v8o83": "<div class=\"swade-core\">\n<p>Sehr zähe oder entschlossene Kreaturen fallen nicht durch kleinere Verletzungen, egal wie viele sie erleiden. Ein ordentlicher Treffer ist notwendig, um eine dieser hartnäckigen Kreaturen zu Fall zu bringen. Wenn die Bestie <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Angeschlagen}</em> ist, verursacht ein zweites <em>Angeschlagen</em>-Ergebnis keine <em>@UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03damageeffect00]{Wunde}</em>.</p>\n</div>",
 };
 
 // Fallback per englischem Effekt-Namen (für auf Charakter importierte Effekte mit neuer ID)
@@ -1953,12 +2260,12 @@ const effectDescriptionsByName = {
   "Thin Skinned (Major)": effectDescriptionsByID["e3mu9DzoGHM6DOCf"],
   "Thin Skinned (Minor)": effectDescriptionsByID["t6gh72alaLJLQ7a4"],
   "Timid": effectDescriptionsByID["onZ4pMyX9AY5lCSK"],
-  "Tongue Tied": "<div class=\"swade-core\">\n<p>Dein Abenteurer versaut coole Sprüche (oder sie fallen ihm erst nachher ein!), schweift ab, wenn er jemanden von etwas überreden will, und bringt so gut wie alles, was er sagt, falsch rüber.</p>\n<p>Er erleidet einen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Abzug} von -1 auf Proben mit @UUID[Compendium.swade-core-rules.swade-skills.Item.UVdSzNvdAPmGk0iO]{Darbietung}, @UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern}, @UUID[Compendium.swade-core-rules.swade-skills.Item.yFPvkPIm0IR6eqch]{Provozieren} und @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden}, die Sprechen erfordern.</p>\n</div>",
+  "Tongue Tied": "<div class=\"swade-core\">\n<p>Dein Abenteurer versaut coole Sprüche (oder sie fallen ihm erst nachher ein!), schweift ab, wenn er jemanden von etwas überreden will, und bringt so gut wie alles, was er sagt, falsch rüber.</p>\n<p>Er erleidet einen @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor03rules0.JournalEntryPage.03traitrolls0000]{Abzug} von -1 auf Proben mit <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.UVdSzNvdAPmGk0iO]{Darbietung}</em>, <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.TlMOxNi4U4YOnHId]{Einschüchtern}</em>, <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.yFPvkPIm0IR6eqch]{Provozieren}</em> und <em>@UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überreden}</em>, die Sprechen erfordern.</p>\n</div>",
   "Tough": effectDescriptionsByID["ZkcNk6MSpkDDGpMT"],
   "Tough as Nails": effectDescriptionsByID["7HPzoPNm1q5xjqep"],
   "Tougher than Nails": effectDescriptionsByID["a52TIiBjb8VeKDv5"],
   "Ugly (Major)": effectDescriptionsByID["6xJV6hjIg6fFuoyS"],
-  "Ugly (Minor)": "<div class=\"swade-core\">\n<p>Wie man aussieht, so wird man angesehen. Allerdings ist das für diese unglückselige Person nicht von Vorteil. Er erleidet einen Abzug von -1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben}.</p>\n</div>",
+  "Ugly (Minor)": "<div class=\"swade-core\">\n<p>(Leicht oder Schwer)</p>\n<p>Viele schließen vom Äußeren aufs Innere. Allerdings ist das für diese unglückselige Person nicht von Vorteil. Sie erleidet einen Abzug von -1 auf @UUID[Compendium.swade-core-rules.swade-skills.Item.k7fIVOghEx6y44xE]{Überredenproben}, oder -2, wenn sie ein @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01characters0000#handicaps]{schweres} @UUID[Compendium.swade-core-rules.swade-rules.JournalEntry.swadecor01charac.JournalEntryPage.01hindrances0000]{Handicap} ausgewählt hat.</p>\n</div>",
   "Undead": effectDescriptionsByID["rj1JKO8r0JXyd1K6"],
   "Use Chi": effectDescriptionsByID["9NydTG76la7m1eTA"],
   "Very Attractive": effectDescriptionsByID["7e49iewdr0t67N0R"],
@@ -2001,12 +2308,51 @@ for (const [en, de] of Object.entries(effectTranslations)) {
   if (!(de in reverseEffectTranslations)) reverseEffectTranslations[de] = en;
 }
 
-function resolveEffectDescription(effectId, effectName) {
+const ARGA_CORE_SOURCES = new Set(['SWADE Core Rules', 'Savage Worlds Adventure Edition', 'Grundregelwerk']);
+
+// Herkunft eines Items: 'core' (Grundregelwerk), 'fremd' (anderes Modul) oder
+// 'unbekannt'. Effekte fremder Module tragen oft dieselben Namen wie die des
+// Grundregelwerks, aber andere Regeln; der Namensabgleich der
+// Effekt-Beschreibungen gilt für sie nicht.
+function argaItemHerkunft(item) {
+  if (!item || item.documentName !== 'Item') return 'unbekannt';
+  const quelle = item._stats?.compendiumSource ?? item.flags?.core?.sourceId;
+  if (typeof quelle === 'string' && quelle.startsWith('Compendium.')) {
+    return quelle.startsWith('Compendium.swade-core-rules.') ? 'core' : 'fremd';
+  }
+  const pack = item.pack ?? item.parent?.pack;
+  if (typeof pack === 'string' && pack) {
+    return pack.startsWith('swade-core-rules.') ? 'core' : 'fremd';
+  }
+  const buch = typeof item.system?.source === 'string' ? item.system.source.trim() : '';
+  if (buch) return ARGA_CORE_SOURCES.has(buch) ? 'core' : 'fremd';
+  return 'unbekannt';
+}
+
+function argaItemOfElement(el) {
+  const fenster = el?.closest?.('.application, .app');
+  const app = fenster?.id ? foundry?.applications?.instances?.get(fenster.id) : null;
+  const doc = app?.document ?? app?.object;
+  return doc?.documentName === 'Item' ? doc : null;
+}
+
+// Andere Module verwenden Effekt-IDs des Grundregelwerks teils für inhaltlich
+// andere Effekte. In deren Items zählt die ID deshalb nur zusammen mit einem
+// Effektnamen des Grundregelwerks.
+const ARGA_CORE_EFFEKTNAMEN = new Set([...Object.keys(effectTranslations), ...Object.values(effectTranslations)]);
+function argaIdTrefferGilt(effectName, herkunft) {
+  return herkunft !== 'fremd' || ARGA_CORE_EFFEKTNAMEN.has(effectName);
+}
+
+function resolveEffectDescription(effectId, effectName, item) {
   if (AMBIGUOUS_EFFECT_IDS.has(effectId)) {
     const enName = reverseEffectTranslations[effectName] ?? effectName;
     return effectDescriptionsByName[enName];
   }
-  return effectDescriptionsByID[effectId] ?? effectDescriptionsByName[effectName];
+  const herkunft = argaItemHerkunft(item);
+  if (effectDescriptionsByID[effectId] && argaIdTrefferGilt(effectName, herkunft)) return effectDescriptionsByID[effectId];
+  if (herkunft === 'fremd') return undefined;
+  return effectDescriptionsByName[effectName];
 }
 
 function resolveAmbiguousEffectBySummary(effectId, summaryText) {
@@ -2032,15 +2378,15 @@ function findEffectDescription(details) {
   if (AMBIGUOUS_EFFECT_IDS.has(effectId)) {
     return resolveAmbiguousEffectBySummary(effectId, summaryText) ?? null;
   }
-  if (effectDescriptionsByID[effectId]) return effectDescriptionsByID[effectId];
-  if (summaryText) {
-    for (const [enName, descHtml] of Object.entries(effectDescriptionsByName)) {
-      if (summaryText.includes(enName) || summaryText.includes(effectTranslations[enName] ?? '')) {
-        return descHtml;
-      }
-    }
-  }
-  return null;
+  const herkunft = argaItemHerkunft(argaItemOfElement(details));
+  const label = details.querySelector('summary .effect-label')?.textContent?.trim() || summaryText || '';
+  if (effectDescriptionsByID[effectId] && argaIdTrefferGilt(label, herkunft)) return effectDescriptionsByID[effectId];
+  if (!label) return null;
+  if (herkunft === 'fremd') return null;
+  // Nur der genaue Name zählt: Ein Teiltreffer ordnete "Schnelle Heilung" dem
+  // Talent "Schnell" zu.
+  const enName = reverseEffectTranslations[label] ?? label;
+  return effectDescriptionsByName[enName] ?? null;
 }
 
 Hooks.once('ready', () => {
@@ -2113,6 +2459,9 @@ Hooks.once('ready', () => {
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const trimmed = node.textContent.trim();
+      // Im Dateibrowser heißen Ordner wie die Kartenfarben ("clubs").
+      if (node.parentElement?.closest('[id^="file-picker"], .filepicker')) continue;
+      if (argaImEditor(node)) continue;
 
       if (suitValues.has(trimmed)) {
         node.textContent = node.textContent.replace(trimmed, suitTranslations[trimmed]);
@@ -2475,7 +2824,11 @@ function translateMacroDOM(element) {
 
   for (const opt of element.querySelectorAll?.('select option') ?? []) {
     const translated = translateMacroText(opt.textContent);
-    if (translated) opt.textContent = translated;
+    if (!translated) continue;
+    // Ohne value-Attribut übermittelt eine Option ihren Text; der englische
+    // Wert muss dann erhalten bleiben.
+    if (!opt.hasAttribute('value')) opt.value = opt.textContent;
+    opt.textContent = translated;
   }
 }
 
@@ -2600,6 +2953,9 @@ Hooks.on('preCreateItem', (item, data, options, userId) => {
   if (!effects?.length) return;
 
   const parentDesc = data.system?.description ?? item.system?.description ?? '';
+  // Beschreibungen aus den Tabellen gelten für Items anderer Module nur
+  // eingeschränkt, sonst stünde dort dauerhaft der Text des Grundregelwerks.
+  const herkunft = argaItemHerkunft(item);
 
   let changed = false;
   const updatedEffects = effects.map(e => {
@@ -2615,9 +2971,9 @@ Hooks.on('preCreateItem', (item, data, options, userId) => {
                    ? parentDesc
                    : (eff._id && AMBIGUOUS_EFFECT_IDS.has(eff._id))
                    ? (origName ? effectDescriptionsByName[origName] : null)
-                   : (eff._id && effectDescriptionsByID[eff._id])
+                   : (eff._id && effectDescriptionsByID[eff._id] && argaIdTrefferGilt(origName, herkunft))
                    ? effectDescriptionsByID[eff._id]
-                   : (origName && effectDescriptionsByName[origName])
+                   : (herkunft !== 'fremd' && origName && effectDescriptionsByName[origName])
                    ? effectDescriptionsByName[origName]
                    : null;
     if (descHtml) {
@@ -2655,8 +3011,10 @@ Hooks.on('preCreateItem', (item) => {
   }
 });
 
-Hooks.on('updateItem', (item, changes) => {
+// update-Hooks laufen auf jedem Client; schreiben darf nur der auslösende.
+Hooks.on('updateItem', (item, changes, options, userId) => {
   if (!argaActive()) return;
+  if (userId !== game.user?.id) return;
   if (!foundry.utils.hasProperty(changes, 'system.choiceSets')) return;
   const p = _aquaPick(item);
   if (p && (item.name !== p.name || item.system?.description !== p.description)) {
@@ -3061,14 +3419,51 @@ Hooks.on('renderCompendiumTOC', (app, html) => {
 
   root.querySelector('.toggle-search-mode')?.style.setProperty('display', 'none');
 
+  // Akteur-Kompendien haben zusätzlich eine Kategorie-Auswahl. Ihr nativer
+  // Filter läse das Suchfeld wieder mit den englischen Namen; sie wird deshalb
+  // ebenfalls ersetzt und hier mitberücksichtigt (Vergleich wie im System über
+  // system.category des Index).
+  const kategorieAlt = root.querySelector('select[name="category"]');
+  let kategorie = null;
+  if (kategorieAlt) {
+    kategorie = kategorieAlt.cloneNode(true);
+    kategorieAlt.replaceWith(kategorie);
+    // Die Auswahl stammt aus dem Index, den Babele nicht übersetzt. Nur die
+    // Beschriftung wird deutsch; der Wert bleibt englisch, weil er mit dem
+    // Index verglichen wird.
+    for (const opt of kategorie.options) {
+      const de = converters.vehicleCategory(opt.value);
+      if (de) opt.textContent = de;
+    }
+    // Nach deutscher Beschriftung sortieren; die leere Auswahl bleibt oben.
+    const gewaehlt = kategorie.value;
+    const sortiert = [...kategorie.options].sort((a, b) =>
+      (a.value === '' ? -1 : b.value === '' ? 1 : a.textContent.localeCompare(b.textContent, 'de')));
+    kategorie.replaceChildren(...sortiert);
+    kategorie.value = gewaehlt;
+  }
+  let kategorieVon = null;
+  const kategorienLaden = async () => {
+    if (kategorieVon) return;
+    const index = await app?.collection?.getIndex?.({ fields: ['system.category'] });
+    kategorieVon = new Map([...(index ?? [])].map((e) => [e._id, e.system?.category ?? '']));
+  };
+
   const runFilter = () => {
     const q = argaTocNormalize(fresh.value.trim());
+    const kat = kategorie?.value ?? '';
+    if (kat && !kategorieVon) {
+      kategorienLaden().then(runFilter).catch(() => {});
+      return;
+    }
     for (const li of root.querySelectorAll('li.toc-entry')) {
       const name = li.querySelector('a.name')?.textContent ?? li.textContent;
-      const treffer = !q || argaTocNormalize(name).includes(q);
+      const passtKat = !kat || kategorieVon.get(li.dataset.entryId) === kat;
+      const treffer = passtKat && (!q || argaTocNormalize(name).includes(q));
       li.style.display = treffer ? 'flex' : 'none';
     }
   };
+  kategorie?.addEventListener('change', (e) => { e.stopPropagation(); runFilter(); });
 
   const onInput = (e) => { e.stopPropagation(); runFilter(); };
   fresh.addEventListener('input', onInput);
@@ -3099,6 +3494,40 @@ function argaResortSwadeBanners(root) {
   }
 }
 
+// Die deutsche Reihenfolge gilt nur, wenn die Ebene der Zeile auf
+// „alphabetisch" steht; bei manueller Sortierung bleibt die gezogene
+// Reihenfolge stehen.
+function argaSortsAlphabetically(row) {
+  const folderId = row.closest('li.folder[data-folder-id]')?.dataset?.folderId;
+  if (folderId) {
+    const folder = game.folders?.get(folderId);
+    if (folder) return folder.sorting === 'a';
+  }
+  try { return game.packs?.sortingMode === 'a'; } catch (e) { return false; }
+}
+
+// Der Kompendium-Ordner des Originals steht ab Werk auf „manuell". Er wird
+// einmalig auf „alphabetisch" gestellt; der Merker ist eine Welteinstellung,
+// damit eine spätere Umstellung durch den Nutzer bestehen bleibt. Ordner darf
+// nur der SL ändern.
+async function argaVoreinstellungOrdnerSortierung() {
+  try {
+    if (!game.user?.isGM) return;
+    if (game.settings.get(MODULE_ID, 'ordnerSortierungVoreingestellt') === true) return;
+    const folder = game.packs?.get(ARGA_RULES_PACK)?.folder;
+    if (folder && folder.sorting !== 'a') await folder.update({ sorting: 'a' });
+    await game.settings.set(MODULE_ID, 'ordnerSortierungVoreingestellt', true);
+    ui.compendium?.render();
+  } catch (e) {
+    console.warn(`${MODULE_ID} | Ordner-Sortierung konnte nicht voreingestellt werden`, e);
+  }
+}
+
+Hooks.once('ready', () => {
+  if (!argaActive()) return;
+  argaVoreinstellungOrdnerSortierung();
+});
+
 function argaSortSwadeDirectory(root) {
   const collator = new Intl.Collator(game.i18n.lang);
   const titleOf = (li) => {
@@ -3116,6 +3545,7 @@ function argaSortSwadeDirectory(root) {
   }
   for (const [parent, items] of byParent) {
     if (items.length < 2) continue;
+    if (!argaSortsAlphabetically(items[0])) continue;
     if (items.some((li) => !titleOf(li))) continue;
     const sorted = items.slice().sort((a, b) => collator.compare(titleOf(a), titleOf(b)));
     if (items.every((li, i) => li === sorted[i])) continue;
@@ -3134,7 +3564,7 @@ const ARGA_RULES_PACK = 'swade-core-rules.swade-rules';
 function argaMoveRulesFirst(root) {
   for (const rules of root.querySelectorAll(`li[data-pack="${ARGA_RULES_PACK}"]`)) {
     const parent = rules.parentElement;
-    if (!parent) continue;
+    if (!parent || !argaSortsAlphabetically(rules)) continue;
     // Nur innerhalb der eigenen Gruppe, Packs anderer Module bleiben stehen.
     const sibs = Array.from(parent.children).filter(
       (li) => li.matches?.('li[data-pack^="swade-core-rules."], li[data-pack="argas-swade-translation-german.makros"]')
@@ -3142,6 +3572,22 @@ function argaMoveRulesFirst(root) {
     const first = sibs[0];
     if (first && first !== rules) parent.insertBefore(rules, first);
   }
+}
+
+// Bei nicht deutscher Anzeigesprache bleibt die Reihenfolge Foundry überlassen
+// (alphabetisch nach englischem Namen, „Rules" nicht vorn). Nur das eigene
+// Makro-Pack rückt hinter die Packs des Originals, weil es sonst ohne Banner
+// mitten im Motiv stünde. Die Banner werden danach nach Position vergeben: das
+// Original nummeriert sie nach Pack-Kennung, nicht nach angezeigtem Namen
+// („Ancestries" = swade-races trägt Banner 12).
+function argaEigenesPackAnsEnde(root) {
+  const eigenes = root.querySelector(`li[data-pack="${MODULE_ID}.makros"]`);
+  const parent = eigenes?.parentElement;
+  if (!parent || !argaSortsAlphabetically(eigenes)) return;
+  const originale = Array.from(parent.children).filter((li) => li.matches?.('li[data-pack^="swade-core-rules."]'));
+  const letztes = originale[originale.length - 1];
+  if (!letztes || letztes.nextSibling === eigenes) return;
+  parent.insertBefore(eigenes, letztes.nextSibling);
 }
 
 function argaHideMacroPack(root) {
@@ -3161,9 +3607,41 @@ Hooks.on('renderCompendiumDirectory', (app, html) => {
   if (!root) return;
   argaHideMacroPack(root);
   if (argaModuleDisabled()) return;
+  // Deutsche Reihenfolge und „Regeln" vorn nur bei deutscher Anzeige.
+  if (game.settings.get('core', 'language') !== 'de') {
+    argaEigenesPackAnsEnde(root);
+    argaResortSwadeBanners(root);
+    return;
+  }
   argaSortSwadeDirectory(root);       // erst alphabetisch nach deutschem Namen …
   argaMoveRulesFirst(root);           // … dann „Regeln" an den Anfang …
   argaResortSwadeBanners(root);       // … dann die Banner auf die neuen Positionen
+});
+
+// styles/swade-fixes.css nennt das Initiative-Symbol mit festem Pfad ab der
+// Server-Wurzel. Läuft Foundry unter einem Adress-Präfix (routePrefix), stimmt
+// dieser Pfad nicht; dann wird dieselbe Regel mit dem Pfad samt Präfix
+// nachgereicht. Ohne Präfix bleibt es bei der CSS-Datei.
+function argaInitiativeSymbolRegel() {
+  const fest = '/systems/swade/assets/ui/card-hand-gradient.svg';
+  const pfad = foundry.utils.getRoute(fest.slice(1));
+  if (pfad === fest) return null;
+  return '.combat-sidebar.swade li.combatant .token-initiative .roll,'
+    + '.combat-sidebar.swade li.combatant-group .token-initiative .roll'
+    + `{--initiative-icon-hover:url('${pfad}');}`;
+}
+
+Hooks.once('setup', () => {
+  try {
+    const regel = argaInitiativeSymbolRegel();
+    if (!regel || document.getElementById('arga-initiative-symbol')) return;
+    const styleEl = document.createElement('style');
+    styleEl.id = 'arga-initiative-symbol';
+    styleEl.textContent = regel;
+    document.head.appendChild(styleEl);
+  } catch (e) {
+    console.warn(`${MODULE_ID} | Pfad des Initiative-Symbols konnte nicht angepasst werden`, e);
+  }
 });
 
 Hooks.once('i18nInit', () => {
@@ -3276,6 +3754,79 @@ Hooks.once('init', () => {
 // Verhindert ein zweites Begruessungsfenster, solange eines offen ist.
 let argaWelcomeOpen = false;
 
+function argaModulVersion() {
+  try { return String(game.modules.get(MODULE_ID)?.version ?? ''); } catch (e) { return ''; }
+}
+
+// Das Ausblenden gilt nur für die Modulversion, bei der es gesetzt wurde. Bei
+// jeder anderen Version wird der Haken zurückgenommen, damit die
+// Moduleinstellung den Zustand zeigt.
+function argaWelcomeAusgeblendet() {
+  if (game.settings.get(MODULE_ID, 'welcomeDismissed') !== true) return false;
+  if (game.settings.get(MODULE_ID, 'welcomeDismissedVersion') === argaModulVersion()) return true;
+  game.settings.set(MODULE_ID, 'welcomeDismissed', false);
+  return false;
+}
+
+// Benny-Animationen beim Schließen des Begrüßungsfensters (Klassen
+// `arga-benny-…` in swade-fixes.css); jedes Schließen nimmt die nächste der
+// Reihe. dauer: Laufzeit in Millisekunden, danach werden die Elemente entfernt;
+// anzahl: Zahl der Bennys (Vorgabe 1). Ein einzelner Benny nimmt bei jedem
+// Auftritt das nächste der sechs Bilder des Originalmoduls, mehrere zeigen
+// sie nebeneinander.
+const ARGA_WELCOME_BENNYS = [
+  { klasse: 'arga-benny-anflug', dauer: 2050 },
+  { klasse: 'arga-benny-schneller', dauer: 1700 },
+  { klasse: 'arga-benny-regen', dauer: 2600, anzahl: 14 },
+];
+
+// Startet den Benny über der Mitte des Fensters. Das Element liegt außerhalb
+// des Fensters, weil Foundry ein schließendes Fenster nach spätestens einer
+// Sekunde entfernt.
+function argaBennyStarten(fensterEl) {
+  if (!fensterEl?.isConnected) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  let stelle = 0;
+  try {
+    stelle = Number(game.settings.get(MODULE_ID, 'welcomeBenny')) || 0;
+    game.settings.set(MODULE_ID, 'welcomeBenny', (stelle + 1) % ARGA_WELCOME_BENNYS.length);
+  } catch (e) {}
+  const benny = ARGA_WELCOME_BENNYS[stelle % ARGA_WELCOME_BENNYS.length];
+  const r = fensterEl.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const zufall = (von, bis) => von + Math.random() * (bis - von);
+  const anzahl = benny.anzahl ?? 1;
+  let bild = 0;
+  if (anzahl === 1) {
+    try {
+      bild = Number(game.settings.get(MODULE_ID, 'welcomeBennyBild')) || 0;
+      game.settings.set(MODULE_ID, 'welcomeBennyBild', (bild + 1) % 6);
+    } catch (e) {}
+  }
+  for (let i = 0; i < anzahl; i += 1) {
+    const buehne = document.createElement('div');
+    buehne.className = `arga-benny-buehne ${benny.klasse}`;
+    buehne.style.left = `${r.left + r.width / 2}px`;
+    buehne.style.top = `${r.top + r.height / 2}px`;
+    // Absolute Adresse: eine relative würde Chrome vom Ordner dieser CSS-Datei aus auflösen.
+    const bildPfad = foundry.utils.getRoute(`modules/swade-core-rules/assets/bennies/bennie_${((bild + i) % 6) + 1}.webp`);
+    buehne.style.setProperty('--arga-benny-bild', `url("${bildPfad}")`);
+    if (anzahl > 1) {
+      buehne.style.setProperty('--arga-benny-x', `${Math.round(zufall(-r.width / 2 + 30, r.width / 2 - 30))}px`);
+      buehne.style.setProperty('--arga-benny-oben', `${Math.round(-r.height / 2)}px`);
+      buehne.style.setProperty('--arga-benny-unten', `${Math.round(r.height / 2)}px`);
+      buehne.style.setProperty('--arga-benny-start', `${zufall(0, 1.1).toFixed(2)}s`);
+      buehne.style.setProperty('--arga-benny-zeit', `${zufall(1.1, 1.5).toFixed(2)}s`);
+      buehne.style.setProperty('--arga-benny-kipp', `${Math.round(zufall(540, 1260))}deg`);
+      buehne.style.setProperty('--arga-benny-roll', `${Math.round(zufall(-240, 240))}deg`);
+    }
+    buehne.innerHTML = '<div class="arga-benny-lage"><div class="arga-benny-dreh"></div></div><div class="arga-benny-blitz"></div>';
+    document.body.appendChild(buehne);
+    setTimeout(() => buehne.remove(), benny.dauer + 100);
+  }
+  fensterEl.classList.add('arga-welcome-benny');
+}
+
 async function argaShowWelcomeDialog() {
   if (argaWelcomeOpen) return;
   if (argaModuleDisabled()) return;
@@ -3292,7 +3843,7 @@ async function argaShowWelcomeDialog() {
   // Fenster trotz gesetztem Haken erneut.
   const dismissApplies = isGM ? (coreActive && isGerman && isMetric) : isGerman;
   try {
-    if (dismissApplies && game.settings.get(MODULE_ID, 'welcomeDismissed')) return;
+    if (dismissApplies && argaWelcomeAusgeblendet()) return;
   } catch (e) {
     return;
   }
@@ -3346,15 +3897,16 @@ async function argaShowWelcomeDialog() {
         <div style="text-align:center;"><img src="${LOGO}" alt="" width="436" height="255" style="display:block;max-width:240px;height:auto;margin:0 auto;border:none;"></div>
         <div style="text-align:center;">Danke für das Installieren von</div>
         <div style="text-align:center;font-size:1.3em;font-weight:bold;">Arga's SWADE Translation (German)</div>
-        <div>Es handelt sich um ein inoffizielles Fan-Produkt, welches (mit vorliegender Genehmigung) das kostenpflichtige englische Originalmodul</div>
+        <div>Es handelt sich um ein Fan-Produkt, welches mit ausdrücklicher Genehmigung von Ulisses Spiele das kostenpflichtige englische Originalmodul</div>
         <div style="text-align:center;font-weight:bold;">Savage Worlds Adventure Edition Core Rules (swade-core-rules)</div>
         <div>mittels des Moduls <strong>Babele</strong> ins Deutsche übersetzt. Die Originaldateien werden dabei nicht verändert. Items, die bei aktivem Modul erstellt wurden, bleiben allerdings dauerhaft deutsch.<br>Bitte nimm in den Spieleinstellungen <span style="color:${RED};font-weight:bold;">keine Änderungen</span> bei der Parade-Fertigkeit (Fighting) oder den Fahrzeugfertigkeiten (Boating, Driving, Piloting, Riding) vor. Die Begriffe werden im Spiel automatisch übersetzt.</div>
+        <div style="margin-top:0.4rem;">Englische Inhalte, die schon in deiner Spielwelt liegen, überträgt der Konverter dieses Moduls bei Bedarf dauerhaft ins Deutsche (zu finden in den Moduleinstellungen).</div>
         <div style="text-align:center;margin-top:0.4rem;">Viel Spaß – Arga.</div>
         ${dynamic}
       </div>
       <hr style="width:100%;margin:0;">
       <label style="display:flex;align-items:center;justify-content:center;gap:0.4rem;">
-        <input type="checkbox" name="dismiss"> Nicht mehr anzeigen
+        <input type="checkbox" name="dismiss"> Begrüßungsfenster nicht mehr anzeigen
       </label>
     </div>
   `;
@@ -3400,6 +3952,8 @@ async function argaShowWelcomeDialog() {
         if (fixLang) {
           try { await game.settings.set('core', 'language', 'de'); } catch (e) {}
         }
+        // Bis das Neuladen greift, bleibt die Seite sichtbar stehen.
+        try { game.modules.get(MODULE_ID)?.api?.weight?.waitNotice?.('<strong>Die Seite wird neu geladen …</strong>'); } catch (e) {}
         // Welt-Einstellungen wirken erst nach einem Neuladen bei allen Beteiligten.
         if (worldChanged) {
           try { if (game.user?.can('SETTINGS_MODIFY')) game.socket?.emit('reload'); } catch (e) {}
@@ -3427,6 +3981,17 @@ async function argaShowWelcomeDialog() {
         try { game.settings.set(MODULE_ID, 'welcomeDismissed', dismiss.checked); } catch (e) {}
       });
     }
+
+    // Jeder Weg des Schließens (Knopf, Kreuz, Escape) läuft über close().
+    let bennyGestartet = false;
+    const schliessen = app.close.bind(app);
+    app.close = async (...args) => {
+      if (!bennyGestartet) {
+        bennyGestartet = true;
+        try { argaBennyStarten(app.element); } catch (e) {}
+      }
+      return schliessen(...args);
+    };
 
     // Hoehe, Scrollbalken und Platzierung erledigt swade-fixes.css: die Klasse
     // zentriert ueber die eigene Groesse, ganz ohne Messung.
@@ -3468,6 +4033,9 @@ async function argaShowWelcomeDialog() {
 }
 
 Hooks.once('ready', async () => {
+  // Nachbarmodule lesen `welcomeDismissed`, um ihr eigenes Fenster
+  // auszurichten; der Wert muss deshalb schon vor dem Öffnen stimmen.
+  try { argaWelcomeAusgeblendet(); } catch (e) {}
   // Beim Umschalten per Makro das Begrüßungsfenster einmalig überspringen.
   try {
     if (sessionStorage.getItem('argas-swade-translation-german.suppressWelcome') === '1') {
@@ -3496,11 +4064,14 @@ Hooks.once('init', () => {
   if (!mod) return;
   mod.api = Object.assign(mod.api ?? {}, {
     effectTranslations,
-    resolveEffectDescriptionFor(effectId, enName, parentDesc) {
+    // item: Besitzer des Effekts; bei Items anderer Module gelten die Tabellen
+    // nur eingeschränkt (siehe argaIdTrefferGilt).
+    resolveEffectDescriptionFor(effectId, enName, parentDesc, item = null) {
       if (effectId && ANCESTRY_GRANT_EFFECT_IDS.has(effectId) && parentDesc) return parentDesc;
       if (effectId && AMBIGUOUS_EFFECT_IDS.has(effectId)) return (enName && effectDescriptionsByName[enName]) || null;
-      if (effectId && effectDescriptionsByID[effectId]) return effectDescriptionsByID[effectId];
-      if (enName && effectDescriptionsByName[enName]) return effectDescriptionsByName[enName];
+      const herkunft = argaItemHerkunft(item);
+      if (effectId && effectDescriptionsByID[effectId] && argaIdTrefferGilt(enName, herkunft)) return effectDescriptionsByID[effectId];
+      if (herkunft !== 'fremd' && enName && effectDescriptionsByName[enName]) return effectDescriptionsByName[enName];
       return null;
     },
   });

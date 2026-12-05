@@ -3,14 +3,116 @@ const ARGA_CONVERT_RESUME_KEY = 'argas-swade-run-convert';
 
 // Manche Stellen werden erst zuordenbar, nachdem ein erster Durchlauf
 // geschrieben hat - aus mehreren, voneinander unabhaengigen Gruenden. Der
-// Konverter sieht deshalb nach dem Schreiben selbst nach, statt an der
-// Sperrlogik zu drehen.
+// Konverter sieht deshalb nach dem Schreiben selbst nach; die Sperrlogik
+// bleibt unveraendert.
 //
 // optionen.runde      - 1 = normaler Start, >1 = automatische Nachpruefung
 // optionen.abgewaehlt - in frueheren Runden Abgewaehltes; wird erneut
 //                       abgewaehlt, sonst schriebe die Nachpruefung genau das,
 //                       was der Spielleiter stehen lassen wollte
+// Bleibende Statusmeldung der Bestandsaufnahme. Foundry blendet gewöhnliche
+// Meldungen nach wenigen Sekunden aus; die Bestandsaufnahme einer großen Welt
+// dauert Minuten und sieht ohne stehende Meldung wie ein hängendes Foundry aus.
+let argaStatusHinweis = null;
+
+// Bildschirmsperre für die Phasen, in denen der Konverter die Welt liest oder
+// beschreibt. Foundry bleibt in dieser Zeit bedienbar; was der Spielleiter
+// dabei an geplanten Dokumenten ändert, wird überschrieben, Löschen lässt den
+// Schritt scheitern. Die Sperre ist ein eigenes Element über der Oberfläche
+// und verschwindet vor jedem Fenster des Konverters. Sie lässt sich aufheben
+// und bleibt dann für den Rest des Laufs aus.
+const ARGA_SPERRE_ID = 'arga-convert-sperre';
+let argaSperreAufgehoben = false;
+const argaSperreAus = () => {
+  try { document.getElementById(ARGA_SPERRE_ID)?.remove(); } catch (e) {}
+};
+const argaSperreZeigen = (text) => {
+  if (argaSperreAufgehoben) return;
+  try {
+    let el = document.getElementById(ARGA_SPERRE_ID);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = ARGA_SPERRE_ID;
+      el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;'
+        + 'background:rgba(0,0,0,0.65);';
+      el.innerHTML = `
+        <div style="max-width:36rem;padding:1.3rem 1.7rem;border-radius:8px;background:#1d1d1d;color:#f0f0f0;border:1px solid #777;font-size:1.05rem;line-height:1.5;box-shadow:0 0 24px rgba(0,0,0,0.8);">
+          <style>
+            @keyframes arga-sperre-punkt { 0%, 70%, 100% { transform: translateY(0); opacity: 0.3; } 35% { transform: translateY(-0.4em); opacity: 1; } }
+            #${ARGA_SPERRE_ID} .arga-punkt { display:inline-block; width:0.4em; height:0.4em; margin:0 0.15em; border-radius:50%; background:#f0f0f0; animation:arga-sperre-punkt 1.2s ease-in-out infinite; }
+          </style>
+          <div style="display:flex;align-items:center;justify-content:center;gap:0.8rem;font-weight:bold;font-size:1.15rem;text-align:center;margin-bottom:0.6rem;">
+            <span aria-hidden="true" style="white-space:nowrap;"><span class="arga-punkt"></span><span class="arga-punkt" style="animation-delay:0.15s;"></span><span class="arga-punkt" style="animation-delay:0.3s;"></span></span>
+            <span>Der Konverter arbeitet – bitte warten</span>
+            <span aria-hidden="true" style="white-space:nowrap;"><span class="arga-punkt" style="animation-delay:0.3s;"></span><span class="arga-punkt" style="animation-delay:0.15s;"></span><span class="arga-punkt"></span></span>
+          </div>
+          <div data-rolle="status" style="text-align:center;"></div>
+          <div data-rolle="fortschritt" style="text-align:center;min-height:1.5em;margin:0.7rem 0;color:#f2c14e;font-weight:bold;font-variant-numeric:tabular-nums;"></div>
+          <div style="font-size:0.92em;opacity:0.9;">Solange der Konverter die Welt liest und beschreibt, ist die Oberfläche gesperrt. Was in dieser Zeit an Akteuren oder Items geändert wird, kann überschrieben werden; Löschen oder Neuladen (F5) bricht den Lauf ab. Die Sperre verschwindet von selbst, sobald der Konverter eine Eingabe braucht oder fertig ist.</div>
+          <div style="display:flex;justify-content:center;margin-top:1rem;">
+            <button type="button" data-rolle="aufheben" style="flex:0 0 auto;width:auto;height:auto;min-height:2rem;margin:0;padding:0.3rem 1.2rem;cursor:pointer;background:#4a4a4a;color:#ffffff;border:1px solid #b0b0b0;border-radius:4px;font-size:1rem;line-height:1.4;opacity:1;text-shadow:none;box-shadow:none;">Sperre aufheben</button>
+          </div>
+          <div style="font-size:0.85em;opacity:0.75;text-align:center;margin-top:0.5rem;">Der Konverter läuft dann im Hintergrund weiter; die Sperre erscheint in diesem Lauf nicht wieder.</div>
+        </div>`;
+      el.querySelector('[data-rolle="aufheben"]')?.addEventListener('click', () => {
+        argaSperreAufgehoben = true;
+        argaSperreAus();
+      });
+      document.body.appendChild(el);
+    }
+    const status = el.querySelector('[data-rolle="status"]');
+    if (status) status.textContent = text;
+    const zaehler = el.querySelector('[data-rolle="fortschritt"]');
+    if (zaehler) zaehler.textContent = '';
+  } catch (e) {}
+};
+// Zählerstand der laufenden Phase unter der Statuszeile der Sperre.
+const argaSperreFortschritt = (text) => {
+  try {
+    const zaehler = document.getElementById(ARGA_SPERRE_ID)?.querySelector('[data-rolle="fortschritt"]');
+    if (zaehler) zaehler.textContent = text;
+  } catch (e) {}
+};
+
+const argaStatusAus = () => {
+  argaSperreAus();
+  if (argaStatusHinweis === null) return;
+  try { ui.notifications.remove?.(argaStatusHinweis); } catch (e) {}
+  argaStatusHinweis = null;
+};
+const argaStatusZeigen = (text) => {
+  if (argaStatusHinweis !== null) {
+    try { ui.notifications.remove?.(argaStatusHinweis); } catch (e) {}
+  }
+  argaStatusHinweis = ui.notifications.info(text, { permanent: true });
+  argaSperreZeigen(text);
+};
+
+// Ein zweiter Start waehrend eines Laufs braechte Sperre und Meldungen beider
+// Laeufe durcheinander. Die Nachpruefung ruft sich aus dem Lauf heraus selbst auf.
+let argaKonverterLaeuft = false;
+
 async function argaConvertWorld(optionen = {}) {
+  const nachpruefung = Number(optionen?.runde) > 1;
+  if (!nachpruefung) {
+    if (argaKonverterLaeuft) {
+      ui.notifications?.warn('Der Konverter läuft bereits – bitte zuerst das offene Konverter-Fenster abschließen.');
+      return;
+    }
+    argaKonverterLaeuft = true;
+    // Ein von Hand gestarteter Lauf beginnt wieder mit Sperre.
+    argaSperreAufgehoben = false;
+  }
+  try {
+    return await argaConvertWorldLauf(optionen);
+  } finally {
+    if (!nachpruefung) argaKonverterLaeuft = false;
+    argaStatusAus();
+  }
+}
+
+async function argaConvertWorldLauf(optionen = {}) {
   if (!game.user.isGM) {
     ui.notifications.warn('Diese Funktion kann nur der Spielleiter ausführen.');
     return;
@@ -25,6 +127,30 @@ async function argaConvertWorld(optionen = {}) {
   }
 
   const TITLE = `Akteure und Items konvertieren: Englisch \u2192 Deutsch${RUNDE > 1 ? ` \u2013 Nachpr\u00fcfung (Runde ${RUNDE})` : ''}`;
+
+  // Geschrieben wird der Stand der Bestandsaufnahme; die Sperre gilt nur im
+  // eigenen Browser. Was andere Nutzer zwischen Bestandsaufnahme und Schreiben
+  // an denselben Feldern aendern, ginge ohne Meldung verloren.
+  const warneVorAnderenNutzern = async () => {
+    const andereNutzer = game.users.filter((u) => u.active && u.id !== game.user.id);
+    if (!andereNutzer.length) return true;
+    const namen = andereNutzer.map((u) => foundry.utils.escapeHTML(u.name)).join(', ');
+    const weiter = await foundry.applications.api.DialogV2.wait({
+      window: { title: TITLE },
+      position: { width: 520 },
+      content: `<div style="display:flex;flex-direction:column;gap:0.7rem;line-height:1.5;">
+        <div><strong style="color:#c62828;">WARNUNG: Es sind noch Spieler angemeldet:</strong> ${namen}</div>
+        <div><strong>Empfehlung:</strong> Die Spieler sollten sich abmelden, bevor du konvertierst. Denn was sie w\u00e4hrend der Konvertierung an ihren Charakteren \u00e4ndern, geht verloren.</div>
+        <div>Bleiben die Spieler angemeldet, sollten sie bis zur gr\u00fcnen Abschlussmeldung nichts \u00e4ndern und danach ihre Seite neu laden (F5).</div>
+      </div>`,
+      buttons: [
+        { action: 'cancel', label: 'Abbrechen', default: true },
+        { action: 'weiter', label: 'Konverter jetzt starten' },
+      ],
+      rejectClose: false,
+    });
+    return weiter === 'weiter';
+  };
 
   if (game.settings.get('core', 'language') !== 'de') {
     const hint = 'Klicke auf den Button zum Umstellen der Sprache. Danach wird die Welt neu geladen und die Konvertierung automatisch erneut geöffnet.';
@@ -51,6 +177,7 @@ async function argaConvertWorld(optionen = {}) {
 
   // Nur in Runde 1: in der Nachpruefung ist der Lauf bereits bestaetigt.
   if (RUNDE === 1) {
+    if (!(await warneVorAnderenNutzern())) return;
     const startChoice = await foundry.applications.api.DialogV2.wait({
       window: { title: TITLE },
       position: { width: 520 },
@@ -66,7 +193,7 @@ async function argaConvertWorld(optionen = {}) {
 
   try {
     const diag = babele.cacheDiagnostics?.();
-    if (diag && !diag.dataLoaded) ui.notifications.info('Warte auf die Babele-Übersetzungen …');
+    if (diag && !diag.dataLoaded) argaStatusZeigen('Warte auf die Babele-Übersetzungen …');
     await babele.init?.();
   } catch (e) {}
 
@@ -92,38 +219,9 @@ async function argaConvertWorld(optionen = {}) {
     return `${Math.floor(ganz / 60)}:${String(ganz % 60).padStart(2, '0')} min`;
   };
 
-  // Standardwert aus einer Messung an einer grossen Welt (147 ms je Aenderung).
-  // Weil das stark vom Rechner abhaengt, merkt sich der Konverter nach groesseren
-  // Laeufen den selbst gemessenen Wert. localStorage ist ein Host-Objekt und
-  // nicht in jeder Umgebung vorhanden; dann faellt jeder Zugriff auf den
-  // Standard zurueck.
-  const MS_JE_AENDERUNG_STANDARD = 150;
-  const TEMPO_KEY = 'arga-convert-ms-je-aenderung';
-  const WARNSCHWELLE_MS = 120000;   // erst ab ~2 min fragen
-  const TEMPO_MINDESTMENGE = 200;   // kleine Laeufe verzerren den Messwert
-  const msJeAenderung = () => {
-    try {
-      const v = Number(globalThis.localStorage?.getItem(TEMPO_KEY));
-      if (v > 0 && v < 5000) return v;
-    } catch (e) {}
-    return MS_JE_AENDERUNG_STANDARD;
-  };
-  const merkeTempo = (anzahl, ms) => {
-    try {
-      if (anzahl >= TEMPO_MINDESTMENGE && ms > 0) {
-        globalThis.localStorage?.setItem(TEMPO_KEY, String(Math.round(ms / anzahl)));
-      }
-    } catch (e) {}
-  };
-  // Bewusst grob gerundet - genauer waere die Schaetzung ohnehin nicht.
-  const schaetzText = (ms) => {
-    const min = Math.round(ms / 60000);
-    if (min < 1) return 'weniger als eine Minute';
-    if (min === 1) return 'etwa eine Minute';
-    if (min < 90) return `etwa ${min} Minuten`;
-    const std = Math.round((ms / 3600000) * 2) / 2;
-    return `etwa ${String(std).replace('.', ',')} Stunden`;
-  };
+  // Ab dieser Zahl von Aenderungen fragt der Konverter vor dem Schreiben nach.
+  // Eine Zeitangabe nennt er nicht: die Dauer haengt zu stark vom Rechner ab.
+  const WARNSCHWELLE_AENDERUNGEN = 800;
 
   const RED = '#aa0000';
   const GREEN = '#1f6b35';
@@ -131,11 +229,38 @@ async function argaConvertWorld(optionen = {}) {
   const TOP_SUMMARY_STYLE = 'cursor:pointer;padding:0.35rem 0.6rem;font-weight:bold;font-size:1.1em;background:rgba(45,90,160,0.08);border:1px solid rgba(45,90,160,0.3);border-left:4px solid #2c5aa0;border-radius:6px;';
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const norm = (s) => String(s ?? '').trim().toLowerCase();
-  const HTML_ENTITIES = { nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ', ndash: '\u2013', mdash: '\u2014', minus: '\u2212', ldquo: '"', rdquo: '"', bdquo: '"', ldquor: '"', rdquor: '"', laquo: '"', raquo: '"', lsquo: "'", rsquo: "'", sbquo: "'", lsquor: "'", apos: "'", quot: '"', hellip: '\u2026', deg: '\u00b0', Prime: '\u2033', prime: '\u2032', times: '\u00d7', shy: '', amp: '&', lt: '<', gt: '>' };
+  const HTML_ENTITIES = { nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ', ndash: '\u2013', mdash: '\u2014', minus: '\u2212', ldquo: '"', rdquo: '"', bdquo: '"', ldquor: '"', rdquor: '"', laquo: '"', raquo: '"', lsquo: "'", rsquo: "'", sbquo: "'", lsquor: "'", apos: "'", quot: '"', hellip: '\u2026', deg: '\u00b0', Prime: '\u2033', prime: '\u2032', times: '\u00d7', shy: '', amp: '&', lt: '<', gt: '>',
+    auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß',
+    aacute: 'á', agrave: 'à', acirc: 'â', atilde: 'ã', aring: 'å', aelig: 'æ', ccedil: 'ç',
+    eacute: 'é', egrave: 'è', ecirc: 'ê', euml: 'ë', iacute: 'í', igrave: 'ì', icirc: 'î', iuml: 'ï',
+    ntilde: 'ñ', oacute: 'ó', ograve: 'ò', ocirc: 'ô', otilde: 'õ', oslash: 'ø', oelig: 'œ',
+    uacute: 'ú', ugrave: 'ù', ucirc: 'û', yacute: 'ý',
+    Aacute: 'Á', Agrave: 'À', Acirc: 'Â', Aring: 'Å', AElig: 'Æ', Ccedil: 'Ç', Eacute: 'É', Egrave: 'È',
+    Ecirc: 'Ê', Ntilde: 'Ñ', Oacute: 'Ó', Ocirc: 'Ô', Oslash: 'Ø', OElig: 'Œ', Uacute: 'Ú',
+    frac12: '½', frac14: '¼', frac34: '¾', plusmn: '±', divide: '÷', middot: '·', bull: '•',
+    copy: '©', reg: '®', trade: '™', sect: '§', para: '¶', euro: '€', pound: '£' };
+  // Foundry legt HTML-Felder mit aufgeloesten Entitaeten ab, die Packs fuehren
+  // sie teils benannt ("d&eacute;butante"). Benannte Entitaeten ausserhalb der
+  // Tabelle loest der Browser auf; ohne DOM bleiben sie stehen.
+  const entitaetenCache = new Map();
+  const benannteEntitaet = (m, name) => {
+    if (Object.prototype.hasOwnProperty.call(HTML_ENTITIES, name)) return HTML_ENTITIES[name];
+    if (entitaetenCache.has(name)) return entitaetenCache.get(name);
+    let wert = m;
+    if (typeof document !== 'undefined') {
+      try {
+        const feld = document.createElement('textarea');
+        feld.innerHTML = m;
+        if (feld.value) wert = feld.value;
+      } catch (e) { /* unbekannte Entitaet bleibt stehen */ }
+    }
+    entitaetenCache.set(name, wert);
+    return wert;
+  };
   const decodeEntities = (s) => String(s ?? '')
     .replace(/&#x([0-9a-fA-F]+);/g, (m, h) => { try { return String.fromCodePoint(parseInt(h, 16)); } catch (e) { return ''; } })
     .replace(/&#(\d+);/g, (m, d) => { try { return String.fromCodePoint(parseInt(d, 10)); } catch (e) { return ''; } })
-    .replace(/&([a-zA-Z]+);/g, (m, name) => (Object.prototype.hasOwnProperty.call(HTML_ENTITIES, name) ? HTML_ENTITIES[name] : m));
+    .replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, benannteEntitaet);
   const normText = (s) => decodeEntities(String(s ?? '')
     .replace(/@(?:UUID|Compendium)\[[^\]]*\]/g, '')
     .replace(/<[^>]+>/g, ' '))
@@ -161,6 +286,12 @@ async function argaConvertWorld(optionen = {}) {
     return m[1].trim();
   };
   const bereitsGesetzt = (cv, tv) => cv === tv || ohneAbsatzhuelle(cv) === ohneAbsatzhuelle(tv);
+  // Gilt das Feld `k` mit dem Wert `cv` schon als uebersetzt nach `tv`? Texte
+  // duerfen in Marken, Links und Anfuehrungszeichen abweichen (normText). Beim
+  // Namen zaehlt dagegen jedes Zeichen: normText ignoriert die Grossschreibung
+  // und liesse "M203 40MM" fuer "M203 40mm" stehen.
+  const schonDeutsch = (k, cv, tv) => bereitsGesetzt(cv, tv)
+    || (k !== 'name' && cv.length > 0 && normText(cv) === normText(tv));
   const word = (n, sg, pl) => (n === 1 ? sg : pl);
   const nWord = (n, sg, pl) => `${n} ${word(n, sg, pl)}`;
 
@@ -170,6 +301,9 @@ async function argaConvertWorld(optionen = {}) {
     { key: 'inventar', label: 'Übersetztes Inventar', labelItems: 'Übersetztes Inventar', types: ['weapon', 'armor', 'shield', 'gear', 'consumable'] },
     { key: 'effekte', label: 'Übersetzte Effekte & Aktionen', labelItems: 'Übersetzte Effekte & Aktionen', types: ['action'] },
   ];
+  // Vor dem Schreiben ist noch nichts uebersetzt: das Vorschlagsfenster nennt
+  // die Kategorien "Übersetzbare ...", der Ergebnisbericht "Übersetzte ...".
+  const vorabLabel = (label) => label.replace(/^Übersetzte(s?) /, 'Übersetzbare$1 ');
   const catOf = (type) => (CATS.find((c) => c.types.includes(type)) ?? CATS[3]).key;
   const HEAD_LABELS = {
     name: 'Name',
@@ -179,8 +313,27 @@ async function argaConvertWorld(optionen = {}) {
     // Archetyp-Freitext im Bogen-Kopf; in den Packs ein direktes Eintrags-Feld,
     // pair.translated traegt also die deutsche Fassung.
     'system.details.archetype': 'Archetyp',
+    // Übersetzungsmodule können Bilder austauschen (z. B. Token mit dem
+    // Anfangsbuchstaben des deutschen Namens).
+    img: 'Bild',
+    'prototypeToken.texture.src': 'Token-Bild',
+    'system.details.species.name': 'Spezies',
   };
   const ACTOR_FIELDS = Object.keys(HEAD_LABELS);
+  const BILD_FELDER = ['img', 'prototypeToken.texture.src'];
+  const dateiName = (pfad) => String(pfad ?? '').split('/').pop();
+  // Der Original-Schnappschuss ist nach den Feldnamen der jeweiligen Zuordnung
+  // geschlüsselt, die jedes Modul frei vergibt; den Datenpfad dazu kennt nur
+  // die Zuordnung des Kompendiums.
+  const kopfZuordnungen = (collection) => {
+    try {
+      const fields = babele.translatedCompendiumFor?.(collection)?.mapping?.fields ?? [];
+      const liste = Array.isArray(fields) ? fields : Object.values(fields);
+      return liste.filter((f) => typeof f?.field === 'string' && ACTOR_FIELDS.includes(f?.path));
+    } catch (e) {
+      return [];
+    }
+  };
 
   const isAlreadyTranslated = (item) =>
     item?.getFlag?.('babele', 'hasTranslation') === true
@@ -234,7 +387,7 @@ async function argaConvertWorld(optionen = {}) {
         // Erst die Synthese Dokument fuer Dokument (stellt auch die Namen der
         // eingebetteten Items her), dann der Rollback als Rueckfall fuer
         // unuebersetzte Packs ohne Schnappschuesse.
-        const original = (translated ? enActorFromTranslated(translated) : null) ?? await enSourceForUuid(uuid, 'Actor');
+        const original = (translated ? enActorFromTranslated(translated, `${parts[1]}.${parts[2]}`) : null) ?? await enSourceForUuid(uuid, 'Actor');
         if (translated && original) pair = { translated, original };
       } catch (e) {}
     }
@@ -249,23 +402,28 @@ async function argaConvertWorld(optionen = {}) {
   // ist gleichgueltig, wie der Sammel-Schnappschuss des Elterndokuments
   // geschluesselt ist; der Dokument-Rollback erreicht verschachtelte Dokumente
   // ohnehin nicht.
-  const enActorFromTranslated = (deActor) => {
+  const enActorFromTranslated = (deActor, collection = null) => {
     if (!deActor || typeof deActor !== 'object') return null;
     const orig = foundry.utils.deepClone(deActor);
     const put = (obj, path, v) => { if (obj && typeof v === 'string' && v.length) foundry.utils.setProperty(obj, path, v); };
     let n = 0;
     const top = orig.flags?.babele?.originalPayload ?? null;
     if (top && typeof top === 'object') {
-      put(orig, 'name', top.name);
+      // Uebersetzt ein Converter ohne extract den Namen, fehlt er im
+      // Schnappschuss; flags.babele.originalName traegt ihn immer.
+      put(orig, 'name', top.name ?? orig.flags?.babele?.originalName);
       put(orig, 'prototypeToken.name', top.tokenName);
       put(orig, 'system.details.biography.value', top.description);
+      if (collection) for (const f of kopfZuordnungen(collection)) put(orig, f.path, top[f.field]);
       n += 1;
     }
     for (const it of (orig.items ?? [])) {
       const p = it?.flags?.babele?.originalPayload ?? null;
       if (p && typeof p === 'object') {
-        put(it, 'name', p.name);
-        put(it, 'system.description', p.description);
+        put(it, 'name', p.name ?? it.flags?.babele?.originalName);
+        // Auch ein leeres Original zählt: der Eintrag kann einem Item erst eine
+        // Beschreibung geben.
+        if (typeof p.description === 'string') foundry.utils.setProperty(it, 'system.description', p.description);
         n += 1;
       }
       for (const ef of (it?.effects ?? [])) {
@@ -286,6 +444,26 @@ async function argaConvertWorld(optionen = {}) {
     return n ? orig : null;
   };
 
+  // Englische Namen der Abenteuer-Akteure unmittelbar vom Server, an Babele
+  // vorbei. Stammt ein Abenteuer-Akteur von einer Kompendium-Vorlage ab, traegt
+  // sein Schnappschuss den Namen der VORLAGE (Babele bildet ihn aus dem
+  // Quell-Kompendium), nicht den Namen, unter dem er im Abenteuer steht.
+  const rohAkteurNamen = async (collection) => {
+    const namen = new Map();
+    try {
+      const antwort = await Promise.race([
+        new Promise((resolve) => game.socket.emit('modifyDocument', { type: 'Adventure', action: 'get', operation: { pack: collection, query: {} } }, resolve)),
+        new Promise((resolve) => setTimeout(() => resolve(null), 20000)),
+      ]);
+      for (const adv of (Array.isArray(antwort?.result) ? antwort.result : [])) {
+        for (const a of (adv?.actors ?? [])) {
+          if (typeof a?._id === 'string' && typeof a?.name === 'string' && a.name.length) namen.set(a._id, { name: a.name, token: a.prototypeToken?.name ?? null });
+        }
+      }
+    } catch (e) {}
+    return namen;
+  };
+
   let adventureIndexPromise = null;
   const adventureIndex = () => {
     adventureIndexPromise ??= messeTeil('Abenteuer-Kompendien laden', async () => {
@@ -296,6 +474,7 @@ async function argaConvertWorld(optionen = {}) {
         if (!isTranslatedCollection(collection)) continue;
         let docs = [];
         try { docs = await pack.getDocuments(); } catch (e) { continue; }
+        const rohNamen = await rohAkteurNamen(collection);
         for (const adv of docs) {
           let translated = adv?.toObject?.() ?? null;
           if (!translated) continue;
@@ -311,8 +490,32 @@ async function argaConvertWorld(optionen = {}) {
           }
           for (const deActor of (translated.actors ?? [])) {
             if (!deActor?._id || map.has(deActor._id)) continue;
-            const original = enActorFromTranslated(deActor);
-            if (original) map.set(deActor._id, { original, translated: deActor });
+            // Der Schnappschuss eines Akteurs mit Kompendium-Vorlage ist nach
+            // den Feldnamen des Vorlagen-Kompendiums geschluesselt (z. B. die
+            // Fahrzeug-Beschreibung); dessen Zuordnung liefert die Datenpfade.
+            const vorlage = collectionFromUuid(sourceUuidOf(deActor) ?? '');
+            const original = enActorFromTranslated(deActor, isTranslatedCollection(vorlage) ? vorlage : null);
+            if (!original) continue;
+            const roh = rohNamen.get(deActor._id);
+            if (roh) {
+              // Haben die Autoren den Akteur gegenueber seiner Vorlage
+              // umbenannt und nennt der Abenteuer-Eintrag keinen eigenen
+              // deutschen Namen (er gleicht dem englischen, Babele verwirft
+              // ihn), liefert Babele den deutschen Namen der VORLAGE. Der
+              // Eigenname bleibt dann stehen.
+              const vorlageName = original.name;
+              original.name = roh.name;
+              if (typeof vorlageName === 'string' && vorlageName !== roh.name && isTranslatedCollection(vorlage)) {
+                const vPaar = await pairForUuid(sourceUuidOf(deActor));
+                const vDe = vPaar?.translated ?? null;
+                if (vDe && deActor.name === vDe.name) deActor.name = roh.name;
+                const vTok = vDe?.prototypeToken?.name;
+                if (typeof roh.token === 'string' && roh.token.length && typeof vTok === 'string' && deActor.prototypeToken?.name === vTok) {
+                  deActor.prototypeToken.name = roh.token;
+                }
+              }
+            }
+            map.set(deActor._id, { original, translated: deActor });
           }
         }
       }
@@ -500,7 +703,7 @@ async function argaConvertWorld(optionen = {}) {
       const dePackDesc = (typeof deEff?.description === 'string' && deEff.description.length && deEff.description !== (enDesc ?? ''))
         ? deEff.description
         : null;
-      const target = dePackDesc ?? (effectApiOk ? argaApi.resolveEffectDescriptionFor(eff.id, enName, parentDesc) : null);
+      const target = dePackDesc ?? (effectApiOk ? argaApi.resolveEffectDescriptionFor(eff.id, enName, parentDesc, item) : null);
       const cur = typeof eff.description === 'string' ? eff.description : '';
       if (typeof target === 'string' && target.length && target !== cur && (!cur.length || (enDesc !== null && cur === enDesc))) {
         update.description = target;
@@ -624,7 +827,7 @@ async function argaConvertWorld(optionen = {}) {
       if (typeof cv !== 'string') return { reason: 'Auswahl-Paket: Aufbau weicht vom Original ab (verändert?) – nicht angefasst' };
       const dv = di.strings.get(p);
       // Unveraendert englisch oder bereits deutsch ist in Ordnung – alles
-      // andere ist eine Handaenderung, dann Finger weg vom ganzen Paket.
+      // andere ist eine Handaenderung, dann bleibt das ganze Paket unangetastet.
       if (normText(cv) !== normText(ev) && !(typeof dv === 'string' && normText(cv) === normText(dv))) {
         return { reason: 'Auswahl-Paket: Texte wurden verändert – nicht angefasst' };
       }
@@ -658,6 +861,22 @@ async function argaConvertWorld(optionen = {}) {
   // Array-Felder: die Converter aendern nur Text-Teile, die Struktur bleibt.
   // Uebernommen wird nur bei gleicher Laenge.
   const ARRAY_FELDER = ['system.requirements', 'system.grants', 'system.charges.charges'];
+  // Blaetter eines Listenelements als Pfad -> Wert; Arrays zaehlen als Blatt.
+  // null, wenn das Element kein Objekt ist oder ein Schluessel einen Punkt
+  // enthaelt (der Pfad waere dann nicht eindeutig).
+  const blaetterVon = (element) => {
+    if (!element || typeof element !== 'object' || Array.isArray(element)) return null;
+    const out = new Map();
+    const lauf = (o, pre) => {
+      for (const [k, v] of Object.entries(o)) {
+        if (k.includes('.')) return false;
+        const pfad = pre ? `${pre}.${k}` : k;
+        if (v && typeof v === 'object' && !Array.isArray(v)) { if (!lauf(v, pfad)) return false; } else out.set(pfad, v);
+      }
+      return true;
+    };
+    return lauf(element, '') ? out : null;
+  };
   const actionsNotesPlanFor = async (item) => {
     const src = item.toObject();
     const curActions = src.system?.actions ?? null;
@@ -679,7 +898,13 @@ async function argaConvertWorld(optionen = {}) {
     if (curTrait == null && curNotes == null && !addIds.length && !statFelder.length && !arrFelder.length) return null;
     const uuid = sourceUuidOf(item);
     const ownCollection = uuid ? collectionFromUuid(uuid) : null;
-    const kette = [ownCollection, ...(await donorCollections()).filter((c) => c !== ownCollection)]
+    // Nach dem eigenen Pack zuerst die Wörterbücher des Moduls, aus dem das Item
+    // bzw. sein Akteur stammt: Ein fremdes Wörterbuch mit Wortersatz verändert
+    // einen Wert sonst teilweise, und das zuständige erkennt ihn danach nicht mehr.
+    const heimatUuid = uuid ?? sourceUuidOf(item.parent);
+    const heimat = heimatUuid ? `${String(heimatUuid).split('.')[1]}.` : null;
+    const uebrige = (await donorCollections()).filter((c) => c !== ownCollection);
+    const kette = [ownCollection, ...uebrige.filter((c) => heimat && c.startsWith(heimat)), ...uebrige.filter((c) => !(heimat && c.startsWith(heimat)))]
       .filter((c) => c && isTranslatedCollection(c));
     if (!kette.length) return null;
     let trait = curTrait;
@@ -709,12 +934,16 @@ async function argaConvertWorld(optionen = {}) {
     // zustaendige Woerterbuch drankommt - und kein weiterer Lauf koennte das
     // noch heilen, weil der Bericht "0 offen" meldet.
     const fest = new Set();
+    let enQuelle = null;
+    let deQuelle = null;
     // Zuerst die EIGENE Pack-Fassung ueber die Quell-ID: sie ist die gepflegte
     // Uebersetzung genau dieses Dokuments. Die Spender-Kette unten erreicht
     // ID-geschluesselte Eintraege nicht, ohne diesen Schritt gewaenne ein
     // namensgeschluesselter Fremdeintrag zum gleichnamigen Dokument.
     try {
       const eigene = uuid ? await effDocsFor(uuid) : null;
+      enQuelle = eigene?.en ?? null;
+      deQuelle = eigene?.de ?? null;
       const basis = eigene?.en ?? eigene?.de ?? null;
       // Uebersetzung des QUELLDOKUMENTS: traegt die Pack-ID, findet also auch
       // ID-geschluesselte Eintraege - dieselbe Quelle wie uuidFields, damit
@@ -745,8 +974,67 @@ async function argaConvertWorld(optionen = {}) {
         // bleiben Sache der Spender-Kette unten.
       }
     } catch (e) {}
+    // Woerterbuch-Converter uebersetzen ENGLISCHE Werte. Manche setzen einen
+    // Wert aber auch dann, wenn sie ihn nicht kennen (Horror-Grants: Name des
+    // verliehenen Items aus der Grant-UUID). Auf einen bereits deutschen Wert
+    // angewandt, ersetzt das den gepflegten Namen ("Fluegelschlag") durch den
+    // des Grundobjekts ("Unbewaffnet"). Zwei Sicherungen fuer Listen-Elemente:
+    //  - mit englischem Original: jedes Blatt, das vom Original abweicht, ist
+    //    schon uebersetzt oder von Hand geaendert und bleibt gesperrt;
+    //  - ohne Original: eine Aenderung zaehlt nur, wenn sie vom bisherigen Wert
+    //    abhaengt (siehe wertUnabhaengig). Am noch unuebersetzten Item ist der
+    //    Wert englisch; dort greift eine wertunabhaengige Aenderung nachrangig,
+    //    wenn kein anderer Spender den Wert gezielt uebersetzt.
+    // Als Original zaehlt ein Blatt der Rollback-Fassung nur, wenn es von der
+    // deutschen Pack-Fassung abweicht: Babele legt Felder mit Converter ohne
+    // extract nicht im Schnappschuss ab, der Rollback laesst sie deutsch. Ein
+    // solches Blatt als Original zu werten, sperrte jeden englischen Welt-Wert.
+    const schonUebersetzt = isAlreadyTranslated(item);
+    const nachrangig = new Map();
+    const mitOriginal = new Set();
+    try {
+      for (const f of arrFelder) {
+        const enArr = enQuelle ? foundry.utils.getProperty(enQuelle, f) : null;
+        if (!Array.isArray(enArr) || enArr.length !== arr[f].length) continue;
+        const deArr = deQuelle ? foundry.utils.getProperty(deQuelle, f) : null;
+        const mitDe = Array.isArray(deArr) && deArr.length === enArr.length;
+        for (let i = 0; i < enArr.length; i += 1) {
+          const cur = blaetterVon(arr[f][i]);
+          const en = blaetterVon(enArr[i]);
+          if (!cur || !en) continue;
+          const de = mitDe ? blaetterVon(deArr[i]) : null;
+          if (mitDe && !de) continue;
+          for (const [pfad, wert] of cur) {
+            const enWert = JSON.stringify(en.get(pfad));
+            if (de && enWert === JSON.stringify(de.get(pfad))) continue;
+            const schluessel = `arr.${f}.${i}.${pfad}`;
+            if (enWert !== JSON.stringify(wert)) fest.add(schluessel);
+            else mitOriginal.add(schluessel);
+          }
+        }
+      }
+    } catch (e) {}
+    const PROBE = '␀probe␀';
+    // Liefert die Menge der Blatt-Schluessel, die der Spender auch dann auf
+    // denselben Wert setzt, wenn dort ein unbekannter Text steht.
+    const wertUnabhaengig = (collection, baueStub, kandidaten) => {
+      const out = new Set();
+      if (!kandidaten.length) return out;
+      try {
+        const probe = baueStub();
+        for (const k of kandidaten) foundry.utils.setProperty(foundry.utils.getProperty(probe, k.f)[k.i], k.pfad, PROBE);
+        const d = babele.translate(collection, probe, true);
+        if (!d) return out;
+        for (const k of kandidaten) {
+          const nachProbe = foundry.utils.getProperty(foundry.utils.getProperty(d, k.f)?.[k.i] ?? {}, k.pfad);
+          if (JSON.stringify(nachProbe) === JSON.stringify(k.wert)) out.add(k.schluessel);
+        }
+      } catch (e) {}
+      return out;
+    };
     try {
       for (const collection of kette) {
+       const baueStub = () => {
         const obj = item.toObject();
         // Eintrags-Zuordnung neutralisieren: die Kette soll ausschliesslich die
         // WOERTERBUCH-Converter anwenden - die laufen dank usesConverters auch
@@ -772,6 +1060,9 @@ async function argaConvertWorld(optionen = {}) {
         if (notes != null) obj.system.notes = notes;
         for (const f of statFelder) foundry.utils.setProperty(obj, f, stat[f]);
         for (const f of arrFelder) foundry.utils.setProperty(obj, f, foundry.utils.deepClone(arr[f]));
+        return obj;
+       };
+        const obj = baueStub();
         const delta = babele.translate(collection, obj, true);
         if (!delta || delta === obj) continue;
         const dTrait = foundry.utils.getProperty(delta, 'system.actions.trait');
@@ -806,23 +1097,61 @@ async function argaConvertWorld(optionen = {}) {
           if (typeof dv !== 'string' || !dv.length) continue;
           if (dv !== stat[f]) { stat[f] = dv; n += 1; fest.add(`stat.${f}`); }
         }
-        // Array-Felder: die Sperre gilt je ELEMENT, nicht je Feld. Die
-        // Woerterbuecher reichern einzelne Listeneintraege an, und zwar
-        // verschiedene je Spender - eine Feld-Sperre liesse den ersten
-        // aendernden Spender gewinnen und alle uebrigen Elemente fuer diesen
-        // Lauf englisch stehen.
+        // Array-Felder: die Sperre gilt je BLATT eines Elements, nicht je Feld
+        // und nicht je Element. Die Woerterbuecher aendern je Spender
+        // verschiedene Teile desselben Listeneintrags (bei system.grants etwa
+        // der eine mutation.name, der andere name oder
+        // mutation.system.actions.trait). Eine Sperre je Element liesse den
+        // ersten aendernden Spender gewinnen; die uebrigen Teile blieben bis zum
+        // naechsten Lauf englisch.
+        const aenderungen = [];
         for (const f of arrFelder) {
           const dv = foundry.utils.getProperty(delta, f);
           if (!Array.isArray(dv) || dv.length !== arr[f].length) continue;
           for (let i = 0; i < dv.length; i += 1) {
-            const schluessel = `arr.${f}.${i}`;
-            if (fest.has(schluessel)) continue;
             if (JSON.stringify(dv[i]) === JSON.stringify(arr[f][i])) continue;
-            arr[f][i] = dv[i];
-            n += 1;
-            fest.add(schluessel);
+            const neu = blaetterVon(dv[i]);
+            const alt = blaetterVon(arr[f][i]);
+            // Ohne zerlegbare Struktur (kein Objekt, Schluessel mit Punkt) gilt
+            // die Sperre fuer das ganze Element.
+            if (!neu || !alt) {
+              const schluessel = `arr.${f}.${i}`;
+              if (fest.has(schluessel)) continue;
+              arr[f][i] = dv[i];
+              n += 1;
+              fest.add(schluessel);
+              continue;
+            }
+            for (const [pfad, wert] of neu) {
+              const schluessel = `arr.${f}.${i}.${pfad}`;
+              if (fest.has(schluessel)) continue;
+              if (alt.has(pfad) && JSON.stringify(alt.get(pfad)) === JSON.stringify(wert)) continue;
+              // Geprueft wird nur, wo ein Text einen Text ersetzt und kein
+              // englisches Original vorliegt; neu hinzukommende Blaetter sind
+              // Anreicherungen.
+              const pruefen = !mitOriginal.has(schluessel) && typeof wert === 'string' && typeof alt.get(pfad) === 'string';
+              aenderungen.push({ f, i, pfad, wert, schluessel, pruefen });
+            }
           }
         }
+        const verworfen = wertUnabhaengig(collection, baueStub, aenderungen.filter((a) => a.pruefen));
+        for (const a of aenderungen) {
+          if (verworfen.has(a.schluessel)) {
+            if (!schonUebersetzt && !nachrangig.has(a.schluessel)) nachrangig.set(a.schluessel, a);
+            continue;
+          }
+          foundry.utils.setProperty(arr[a.f][a.i], a.pfad, foundry.utils.deepClone(a.wert));
+          n += 1;
+          fest.add(a.schluessel);
+        }
+      }
+      // Wertunabhaengige Aenderungen am noch unuebersetzten Item: nur dort, wo
+      // kein Spender der Kette den Wert gezielt uebersetzt hat.
+      for (const a of nachrangig.values()) {
+        if (fest.has(a.schluessel)) continue;
+        foundry.utils.setProperty(arr[a.f][a.i], a.pfad, foundry.utils.deepClone(a.wert));
+        n += 1;
+        fest.add(a.schluessel);
       }
     } catch (e) { return null; }
     if (!n) return null;
@@ -957,7 +1286,7 @@ async function argaConvertWorld(optionen = {}) {
   let nameIndexPromise = null;
   const nameIndex = () => {
     nameIndexPromise ??= messeTeil('Item-Kompendien laden (Namensindex)', async () => {
-      ui.notifications.info('Lade Vergleichsdaten aus den deutschen Kompendien …');
+      if (RUNDE === 1) ui.notifications.info('Lade Vergleichsdaten aus den deutschen Kompendien …');
       const map = new Map();
       for (const pack of game.packs) {
         if (pack.metadata?.type !== 'Item') continue;
@@ -1036,7 +1365,7 @@ async function argaConvertWorld(optionen = {}) {
       if (typeof tv !== 'string' || !tv.length) continue;
       const cv = fc[k];
       if (typeof cv !== 'string') continue;
-      if (bereitsGesetzt(cv, tv) || (cv.length && normText(cv) === normText(tv))) continue;
+      if (schonDeutsch(k, cv, tv)) continue;
       fields[k] = tv;
       n += 1;
     }
@@ -1071,6 +1400,85 @@ async function argaConvertWorld(optionen = {}) {
     if (!trans) return null;
     const fields = conservativeFields(cur, orig, trans);
     return fields ? { fields, origName: orig.name } : null;
+  };
+
+  // Items auf Akteuren aus einem übersetzten Kompendium: Nennt der Eintrag des
+  // AKTEURS für ein Feld eine eigene Übersetzung, gilt sie vor der Fassung des
+  // Quell-Packs des Items (dort heißt dasselbe Item mitunter anders oder trägt
+  // einen allgemeineren Text).
+  const pairVorrang = (item, pair, packFields) => {
+    const docs = pair ? pairItemDocsFor(item, pair) : null;
+    if (!docs) return packFields;
+    const fe = foundry.utils.flattenObject(docs.en);
+    const fde = foundry.utils.flattenObject(docs.de);
+    const fc = foundry.utils.flattenObject(item.toObject());
+    // Maßgeblich ist der Eintrag nur für Items, die Babele dort wirklich
+    // übersetzt hat, und nur für Name und Beschreibung – auch wenn der deutsche
+    // Name dem englischen gleicht (der Eintrag behält ihn dann bewusst bei).
+    const gepflegt = docs.de?.flags?.babele?.translated === true || docs.de?.flags?.babele?.hasTranslation === true;
+    const eigen = (k) => gepflegt && (k === 'name' || k === 'system.description')
+      && typeof fde[k] === 'string' && fde[k].length && typeof fe[k] === 'string';
+    const out = {};
+    for (const [k, v] of Object.entries(packFields ?? {})) {
+      const ziel = eigen(k) ? fde[k] : v;
+      if (typeof fc[k] === 'string' && schonDeutsch(k, fc[k], ziel)) continue;
+      out[k] = ziel;
+    }
+    const markiert = isAlreadyTranslated(item);
+    for (const k of Object.keys(fde)) {
+      if (k in (packFields ?? {}) || !eigen(k)) continue;
+      if (skipFlat(k) || k.split('.').some((t) => /^\d+$/.test(t))) continue;
+      const cv = fc[k];
+      if (typeof cv !== 'string') continue;
+      if (schonDeutsch(k, cv, fde[k])) continue;
+      if (normText(cv) !== normText(fe[k]) && !markiert) continue;
+      out[k] = fde[k];
+    }
+    return Object.keys(out).length ? out : null;
+  };
+
+  // Item eines Kompendium-Akteurs, das der Eintrag des Akteurs selbst übersetzt.
+  const paarGepflegt = (item, pair) => {
+    const docs = pair ? pairItemDocsFor(item, pair) : null;
+    const fl = docs?.de?.flags?.babele ?? null;
+    return (fl?.translated === true || fl?.hasTranslation === true) ? docs : null;
+  };
+  // Trägt das Item bereits Name und Beschreibung aus dem Eintrag seines Akteurs?
+  const paarErfuellt = (item, pair) => {
+    const docs = paarGepflegt(item, pair);
+    if (!docs) return false;
+    const cur = item.toObject();
+    const deName = docs.de.name;
+    const deDesc = docs.de.system?.description;
+    const curDesc = cur.system?.description;
+    if (typeof deName === 'string' && deName.length && !bereitsGesetzt(cur.name, deName)) return false;
+    if (typeof deDesc === 'string' && deDesc.length && typeof curDesc === 'string'
+      && !bereitsGesetzt(curDesc, deDesc) && normText(curDesc) !== normText(deDesc)) return false;
+    return true;
+  };
+  // Items ohne eigene Kompendium-Quelle auf einem Kompendium-Akteur: Was der
+  // vorsichtige Feldabgleich nicht erreicht, zieht der Akteur-Eintrag nach.
+  // (1) Die Beschreibung, wenn ihr englisches Original nicht rekonstruierbar ist
+  // (Wörterbuch-Converter ohne Schnappschuss) und das Item noch seinen englischen
+  // Namen trägt. (2) Name und Beschreibung bereits konvertierter Items, die von
+  // der Fassung des Akteur-Eintrags abweichen.
+  const pairNachzug = (item, pair) => {
+    const docs = paarGepflegt(item, pair);
+    if (!docs) return null;
+    const cur = item.toObject();
+    const markiert = isAlreadyTranslated(item);
+    const out = {};
+    const deName = docs.de.name;
+    if (markiert && typeof deName === 'string' && deName.length && !bereitsGesetzt(cur.name, deName)) out.name = deName;
+    const deDesc = docs.de.system?.description;
+    const enDesc = docs.en.system?.description;
+    const curDesc = cur.system?.description;
+    if (typeof deDesc === 'string' && deDesc.length && typeof curDesc === 'string'
+      && !bereitsGesetzt(curDesc, deDesc) && normText(curDesc) !== normText(deDesc)) {
+      const unberuehrt = enDesc === deDesc && norm(cur.name) === norm(docs.en.name) && docs.en.name !== docs.de.name;
+      if (markiert || unberuehrt) out['system.description'] = deDesc;
+    }
+    return Object.keys(out).length ? out : null;
   };
 
   const mkHit = (item, fields, origName, via) => {
@@ -1136,7 +1544,12 @@ async function argaConvertWorld(optionen = {}) {
       if (!en) continue;
       let ok = true;
       let strong = false;
+      // Die Notiz uebersetzter Packs laesst sich nicht auf Englisch
+      // zurueckstellen (Converter ohne extract); der Vergleich liefe dort
+      // englisch gegen deutsch.
+      const ohneNotiz = isTranslatedCollection(collectionFromUuid(uuid));
       for (const f of CONTENT_FIELDS) {
+        if (ohneNotiz && f === 'system.notes') continue;
         const a = normText(foundry.utils.getProperty(docObj, f) ?? '');
         const b = normText(foundry.utils.getProperty(en, f) ?? '');
         if (a !== b) { ok = false; break; }
@@ -1162,7 +1575,9 @@ async function argaConvertWorld(optionen = {}) {
     if (override) {
       const fc = foundry.utils.flattenObject(item.toObject());
       const fields = {};
-      if (override.name && fc.name !== override.name) fields.name = override.name;
+      // Nur der unveraenderte englische Name wird ersetzt; ein Zusatz wie
+      // "(Magic)" ist eine Handaenderung.
+      if (override.name && fc.name === sysDoc.name && fc.name !== override.name) fields.name = override.name;
       if (override.description) {
         const cv = fc['system.description'];
         if (typeof cv !== 'string' || normText(cv) !== normText(override.description)) fields['system.description'] = override.description;
@@ -1244,7 +1659,12 @@ async function argaConvertWorld(optionen = {}) {
     if (!item) return { hit: null, reason: 'kein Item' };
     const reasons = [];
     const byId = await idFields(item);
-    if (byId.fields) return { hit: mkHit(item, byId.fields, byId.origName, 'Quell-ID'), reason: null };
+    if (byId.fields || byId.reason === 'Felder bereits deutsch oder angepasst') {
+      let fields = byId.fields ?? null;
+      try { fields = pairVorrang(item, pair, fields); } catch (e) {}
+      if (fields) return { hit: mkHit(item, fields, byId.origName, 'Quell-ID'), reason: null };
+      if (byId.fields) return { hit: null, reason: 'Felder bereits deutsch oder angepasst' };
+    }
     if (byId.reason) reasons.push(byId.reason);
     const srcUuid = sourceUuidOf(item);
     if (srcUuid && isSystemCollection(collectionFromUuid(srcUuid))) {
@@ -1254,12 +1674,35 @@ async function argaConvertWorld(optionen = {}) {
         if (h.reason) reasons.push(`System-Pendant: ${h.reason}`);
       } catch (e) {}
     }
+    // Die Fertigkeit für ungeübte Versuche baut das System beim Anlegen eines
+    // Charakters selbst: ohne Kompendium-Quelle, ohne Beschreibung, benannt nach
+    // der Sprache zum Zeitpunkt des Anlegens. Die gleichnamige Fertigkeit aus
+    // einem Kompendium trägt einen Beschreibungstext und läuft über Akteurs-Paar
+    // bzw. Namensindex weiter unten, sonst bliebe ihr Text englisch.
+    if (item.type === 'skill' && !srcUuid && !String(item.system?.description ?? '').replace(/<[^>]*>/g, '').trim()) {
+      const de = game.i18n.localize('SWADE.Unskilled');
+      const name = norm(item.name);
+      if (de && de !== 'SWADE.Unskilled') {
+        if (name === norm(de)) return { hit: null, reason: 'Felder bereits deutsch oder angepasst' };
+        const en = [game.i18n._fallback?.SWADE?.Unskilled, 'Unskilled Attempt'].filter(Boolean).map(norm);
+        if (en.includes(name)) return { hit: mkHit(item, { name: de }, item.name, 'Systemfertigkeit'), reason: null };
+      }
+    }
     if (pair) {
       try {
         const h = pairItemMatch(item, pair);
-        if (h) return { hit: mkHit(item, h.fields, h.origName, 'Akteurs-Paar'), reason: null };
+        const nach = pairNachzug(item, pair);
+        if (h || nach) {
+          const fields = { ...(nach ?? {}), ...(h?.fields ?? {}) };
+          return { hit: mkHit(item, fields, h?.origName ?? pairItemDocsFor(item, pair)?.en?.name, 'Akteurs-Paar'), reason: null };
+        }
       } catch (e) {}
     }
+    // Der Namensindex unten fände zum gleichnamigen Pack-Dokument dessen Fassung
+    // und schriebe sie über die des Akteur-Eintrags.
+    try {
+      if (paarErfuellt(item, pair)) return { hit: null, reason: 'Felder bereits deutsch oder angepasst' };
+    } catch (e) {}
     try {
       const idx = await nameIndex();
       const list = idx.get(`${item.type}:${norm(item.name)}`) ?? [];
@@ -1311,8 +1754,12 @@ async function argaConvertWorld(optionen = {}) {
       const orig = foundry.utils.getProperty(pair.original, field);
       const next = foundry.utils.getProperty(pair.translated, field);
       if (typeof next !== 'string' || !next.length) continue;
-      if (typeof cur !== 'string' || next === cur) continue;
-      let istOriginal = cur === orig;
+      if (typeof cur !== 'string' || bereitsGesetzt(cur, next)) continue;
+      // Foundry bereinigt HTML-Felder beim Anlegen eines Dokuments (schließt
+      // z. B. offene Tags); der Welt-Wert ist dann nicht mehr zeichengleich mit
+      // dem Pack-Original. Verglichen wird deshalb zusätzlich der reine Text.
+      let istOriginal = cur === orig
+        || (typeof orig === 'string' && orig !== next && normText(cur) === normText(orig) && normText(cur) !== normText(next));
       // prototypeToken.name hat keinen Original-Schnappschuss (der tokenName-
       // Converter definiert kein extract) - `orig` traegt hier die DEUTSCHE
       // Fassung, der uebliche Vergleich liesse das Feld bei allen Akteuren aus.
@@ -1346,18 +1793,33 @@ async function argaConvertWorld(optionen = {}) {
   // Eine Zeile je geprueftem Item, mit ID und Entscheidungsweg.
   const INV = [];
 
-  ui.notifications.info(`Analysiere ${nWord(game.actors.size, 'Akteur', 'Akteure')} und ${nWord(game.items.size, 'Welt-Item', 'Welt-Items')} …`);
+  // In der Nachprüfung steht bereits deren eigene bleibende Meldung.
+  if (RUNDE === 1) argaStatusZeigen(`Analysiere ${nWord(game.actors.size, 'Akteur', 'Akteure')} und ${nWord(game.items.size, 'Welt-Item', 'Welt-Items')} … Das kann mehrere Minuten dauern, bitte warte auf den Bericht.`);
 
   const catView = { a: {}, i: {} };
   for (const s of ['a', 'i']) for (const c of CATS) catView[s][c.key] = { translations: new Map(), missing: new Map() };
   let lineIdSeq = 0;
   const aKeyToId = new Map();
+  // Zeilen-IDs werden je Lauf neu vergeben; eine frueher abgewaehlte Zeile
+  // wird deshalb an ihrem Textpaar wiedererkannt. zeilenStand ist die
+  // Auswahl des Fensters, sobald sie besteht.
+  const vorabZeilen = new Set(VORAUSWAHL?.zeilen ?? []);
+  const vorabIds = new Set();
+  let zeilenStand = null;
   // Zeilen-ID -> Textpaar: die Plaene merken sich nur die ID.
   const aLineInfo = new Map();
   const aLineId = (cat, from, to) => {
     const k = `${cat}\u0001${from}\u0001${to}`;
     let id = aKeyToId.get(k);
-    if (id == null) { id = `L${lineIdSeq++}`; aKeyToId.set(k, id); aLineInfo.set(id, { cat, von: from, nach: to }); }
+    if (id == null) {
+      id = `L${lineIdSeq++}`;
+      aKeyToId.set(k, id);
+      aLineInfo.set(id, { cat, von: from, nach: to });
+      if (vorabZeilen.has(k)) {
+        if (zeilenStand) zeilenStand.set(id, false);
+        else vorabIds.add(id);
+      }
+    }
     return id;
   };
   const addTranslated = (scope, cat, from, to) => {
@@ -1392,6 +1854,14 @@ async function argaConvertWorld(optionen = {}) {
         const nFields = Object.keys(hit.update).filter((k) => k !== '_id' && !k.startsWith('flags.')).length;
         inv('id-zuordnung', { via: hit.via, nach: hit.to, felder: nFields });
         diag(owner, iname, `ID-Zuordnung ${hit.via} \u2192 "${hit.to}" (${nWord(nFields, 'Feld', 'Felder')})`);
+        return;
+      }
+      // Babeles eigener Vorschlag ordnet nach dem Namen zu und träfe bei einem
+      // Item, das der Akteur-Eintrag anders benennt oder beschreibt, die
+      // gleichnamige Pack-Fassung – er schriebe sie in jeder Runde zurück.
+      if (entry?.applicable?.() && paarErfuellt(item, pair)) {
+        inv('schon-markiert', { grund: 'Fassung des Akteur-Eintrags', markiert: isAlreadyTranslated(item) });
+        diag(owner, iname, 'trägt die Fassung des Akteur-Eintrags \u2013 übersprungen');
         return;
       }
       if (entry?.applicable?.()) {
@@ -1514,12 +1984,37 @@ async function argaConvertWorld(optionen = {}) {
         console.error(`Convert World | Aktions-/Notiz-Analyse fehlgeschlagen bei "${it.name}" (${actor.name})`, e);
       }
     }
+    // Effekte direkt am Akteur: Zuordnung über die Effekt-ID im Akteurs-Paar;
+    // getauscht wird nur der unveränderte englische Name. itemId null = Akteur.
+    if (pair) {
+      try {
+        const deEff = new Map((pair.translated?.effects ?? []).map((e) => [e._id, e]));
+        const enEff = new Map((pair.original?.effects ?? []).map((e) => [e._id, e]));
+        for (const eff of (actor.effects?.contents ?? [])) {
+          const de = deEff.get(eff.id);
+          if (!de || typeof de.name !== 'string' || !de.name.length) continue;
+          const fl = de.flags?.babele ?? null;
+          const enName = (typeof fl?.originalName === 'string' && fl.originalName.length ? fl.originalName : null)
+            ?? (typeof fl?.originalPayload?.name === 'string' && fl.originalPayload.name.length ? fl.originalPayload.name : null)
+            ?? enEff.get(eff.id)?.name ?? null;
+          if (!enName || enName === de.name || eff.name !== enName) continue;
+          const from = `Effekt: ${eff.name}`;
+          const lineId = aLineId('effekte', from, de.name);
+          addTranslated('a', 'effekte', from, de.name);
+          effectChanges.push({ itemId: null, update: { _id: eff.id, name: de.name }, lineId });
+          diag(actor.name, actor.name, `${from} \u2192 "${de.name}"`);
+        }
+      } catch (e) {
+        entryErrors += 1;
+        console.error(`Convert World | Effekt-Analyse fehlgeschlagen f\u00fcr Akteur "${actor.name}"`, e);
+      }
+    }
     let headCount = 0;
     if (head) {
       headCount = head.fields.length;
       for (const field of head.fields) {
         const label = HEAD_LABELS[field];
-        const value = label === 'Beschreibung' ? '(deutscher Text)' : head.update[field];
+        const value = label === 'Beschreibung' ? '(deutscher Text)' : (BILD_FELDER.includes(field) ? dateiName(head.update[field]) : head.update[field]);
         addTranslated('a', 'eigenschaften', `${actor.name} \u00b7 ${label}`, value);
       }
       diag(actor.name, actor.name, `Kopffelder: ${head.fields.map((f) => HEAD_LABELS[f]).join(', ')}`);
@@ -1633,7 +2128,7 @@ async function argaConvertWorld(optionen = {}) {
     });
   };
 
-  // ─── Marken auf Szenen ───────────────────────────────────────────────
+  // Marken auf Szenen
   // Eine Marke traegt eigene Kopien, die der Akteurs-Durchlauf nicht erreicht:
   // den Namen immer, bei nicht verknuepften Marken zusaetzlich ein Akteur-Delta.
   // Foundry ersetzt beim Zusammensetzen des Marken-Akteurs ein Basis-Item
@@ -1651,7 +2146,8 @@ async function argaConvertWorld(optionen = {}) {
     if (statusNamePairs) return statusNamePairs;
     statusNamePairs = new Map();
     try {
-      for (const cfg of (CONFIG.statusEffects ?? [])) {
+      // Je nach Systemversion eine Liste oder ein Objekt je Zustands-ID.
+      for (const cfg of Object.values(CONFIG.statusEffects ?? {})) {
         const key = cfg?.name ?? cfg?.label;
         if (typeof key !== 'string' || !key.length) continue;
         const de = game.i18n.localize(key);
@@ -1674,12 +2170,15 @@ async function argaConvertWorld(optionen = {}) {
     const deTokRaw = pair.translated?.prototypeToken?.name;
     const deAct = pair.translated?.name;
     const deTok = (typeof deTokRaw === 'string' && deTokRaw.length) ? deTokRaw : deAct;
-    const enTokKandidaten = [pair.original?.prototypeToken?.name, base?.prototypeToken?.name]
+    const enAct = pair.original?.name;
+    // Der Markenname der Basis zaehlt nur als englisch, solange die Basis
+    // selbst ihren englischen Namen traegt - sonst ist er von Hand vergeben.
+    const basisEnglisch = typeof enAct === 'string' && enAct.length && base?.name === enAct;
+    const enTokKandidaten = [pair.original?.prototypeToken?.name, basisEnglisch ? base?.prototypeToken?.name : null]
       .filter((v) => typeof v === 'string' && v.length);
     if (enTokKandidaten.includes(tokenName)) {
       return (typeof deTok === 'string' && deTok.length && deTok !== tokenName) ? deTok : null;
     }
-    const enAct = pair.original?.name;
     if (typeof enAct === 'string' && enAct.length && tokenName === enAct) {
       return (typeof deAct === 'string' && deAct.length && deAct !== tokenName) ? deAct : null;
     }
@@ -1711,6 +2210,18 @@ async function argaConvertWorld(optionen = {}) {
       tp.nameUpdate = { _id: token.id, name: zielName };
       tp.lines.push({ from: `Name: ${tp.name}`, to: zielName });
       diag(owner, tp.name, `Token-Name → "${zielName}"`);
+    }
+    // Nur das unveränderte Originalbild wird getauscht; ein von Hand gesetztes
+    // Bild bleibt. Name und Bild gehen in EINEM Update-Objekt, weil Foundry
+    // von zwei Objekten mit derselben ID das frühere verwirft.
+    const enBild = pair?.original?.prototypeToken?.texture?.src;
+    const deBild = pair?.translated?.prototypeToken?.texture?.src;
+    const istBild = token.texture?.src;
+    if (typeof enBild === 'string' && enBild.length && typeof deBild === 'string' && deBild.length
+      && enBild !== deBild && istBild === enBild) {
+      tp.nameUpdate = { ...(tp.nameUpdate ?? { _id: token.id }), 'texture.src': deBild };
+      tp.lines.push({ from: `Bild: ${dateiName(enBild)}`, to: dateiName(deBild) });
+      diag(owner, tp.name, `Token-Bild → "${dateiName(deBild)}"`);
     }
     // Delta nur bei nicht verknuepften Token mit eigenem Token-Akteur.
     const synActor = (!token.actorLink && token.actor) ? token.actor : null;
@@ -1809,7 +2320,18 @@ async function argaConvertWorld(optionen = {}) {
     }
   };
 
+  // Der Zählerstand wird höchstens fünfmal je Sekunde erneuert; gezeichnet wird
+  // er nur, wenn die Analyse dem Browser dafür kurz die Kontrolle überlässt.
+  const zeichnenLassen = () => new Promise((resolve) => setTimeout(resolve, 0));
+  let zaehlerZeit = jetzt();
+  let akteurNr = 0;
   for (const actor of game.actors.contents) {
+    akteurNr += 1;
+    if (jetzt() - zaehlerZeit > 200) {
+      argaSperreFortschritt(`Akteur ${akteurNr} von ${game.actors.size}`);
+      await zeichnenLassen();
+      zaehlerZeit = jetzt();
+    }
     try {
       await collectActor(actor);
     } catch (e) {
@@ -1817,12 +2339,16 @@ async function argaConvertWorld(optionen = {}) {
       console.error(`Convert World | Analyse fehlgeschlagen für Akteur "${actor.name}"`, e);
     }
   }
+  argaSperreFortschritt(`Akteure fertig – jetzt ${game.items.size} Welt-Items`);
+  await zeichnenLassen();
   try {
     await collectWorld();
   } catch (e) {
     analyzeErrors += 1;
     console.error('Convert World | Analyse der Welt-Items fehlgeschlagen', e);
   }
+  argaSperreFortschritt('Welt-Items fertig – jetzt Spielmarken auf den Szenen');
+  await zeichnenLassen();
   try {
     await collectTokens();
   } catch (e) {
@@ -1893,14 +2419,24 @@ async function argaConvertWorld(optionen = {}) {
     for (const id of VORAUSWAHL.akteure ?? []) if (state.actors.has(id)) state.actors.set(id, false);
     for (const id of VORAUSWAHL.weltItems ?? []) if (state.items.has(id)) state.items.set(id, false);
     for (const key of VORAUSWAHL.token ?? []) if (state.tokens.has(key)) state.tokens.set(key, false);
-    for (const id of VORAUSWAHL.zeilen ?? []) state.linesA.set(id, false);
+    for (const id of vorabIds) state.linesA.set(id, false);
     for (const k of VORAUSWAHL.katA ?? []) if (k in state.catsA) state.catsA[k] = false;
     for (const k of VORAUSWAHL.katI ?? []) if (k in state.catsI) state.catsI[k] = false;
+    // Kategorie- und Zeilen-Haken stimmen ueberein: in einer abgewaehlten
+    // Kategorie sind auch die neu zuordenbaren Zeilen abgewaehlt.
+    for (const [id, z] of aLineInfo) if (state.catsA[z.cat] === false) state.linesA.set(id, false);
+    for (const w of world.items) if (state.catsI[w.cat] === false) state.items.set(w.id, false);
   }
 
+  zeilenStand = state.linesA;
   const lineOn = (id) => state.linesA.get(id) !== false;
 
-  const headDisplay = (f, head) => (HEAD_LABELS[f] === 'Beschreibung' ? '(deutscher Text)' : head.update[f]);
+  // Schreibfehler je Akteur, Welt-Item und Spielmarke fuer den Ergebnisbericht.
+  const fehlAkteure = new Set();
+  const fehlWelt = new Set();
+  const fehlToken = new Set();
+
+  const headDisplay = (f, head) => (HEAD_LABELS[f] === 'Beschreibung' ? '(deutscher Text)' : (BILD_FELDER.includes(f) ? dateiName(head.update[f]) : head.update[f]));
 
   const catTotalA = (cat) => plans.reduce((n, p) => n + p.entriesByCat[cat].length + p.extrasByCat[cat].length + (cat === 'eigenschaften' ? p.headCount + (p.advances ? 1 : 0) + (p.kopfwerte ? 1 : 0) : 0) + (cat === 'effekte' ? p.effectChanges.length : 0) + p.choiceChanges.filter((c) => c.cat === cat).length, 0);
   const catTotalI = (cat) => world.items.filter((w) => w.cat === cat).length;
@@ -1928,14 +2464,59 @@ async function argaConvertWorld(optionen = {}) {
     return n;
   };
 
+  // Stand je Einheit nach dem Schreiben: uebersetzt, abgewaehlt oder Schreibfehler.
+  let bilanzStand = null;
+  const bilanz = () => {
+    if (bilanzStand) return bilanzStand;
+    const leer = () => ({ ok: 0, ab: 0, fehler: 0 });
+    const zeilen = new Map();
+    const akteure = new Map();
+    const gesamt = leer();
+    const zaehle = (feld, n, ...ziele) => { for (const z of ziele) z[feld] += n; gesamt[feld] += n; };
+    for (const u of actorUnits()) {
+      if (!zeilen.has(u.lineId)) zeilen.set(u.lineId, leer());
+      if (!akteure.has(u.plan.id)) akteure.set(u.plan.id, leer());
+      const gewaehlt = state.actors.get(u.plan.id) && state.catsA[u.cat] && lineOn(u.lineId);
+      const feld = !gewaehlt ? 'ab' : (fehlAkteure.has(u.plan.id) ? 'fehler' : 'ok');
+      zaehle(feld, 1, zeilen.get(u.lineId), akteure.get(u.plan.id));
+    }
+    const welt = new Map();
+    for (const w of world.items) {
+      const gewaehlt = state.items.get(w.id) && state.catsI[w.cat];
+      const feld = !gewaehlt ? 'ab' : (fehlWelt.has(w.id) ? 'fehler' : 'ok');
+      welt.set(w.id, feld);
+      zaehle(feld, 1);
+    }
+    const token = new Map();
+    for (const tp of tokenPlans) {
+      const feld = !state.tokens.get(tp.key) ? 'ab' : (fehlToken.has(tp.key) ? 'fehler' : 'ok');
+      token.set(tp.key, feld);
+      zaehle(feld, tokenUnits(tp));
+    }
+    bilanzStand = { zeilen, akteure, welt, token, gesamt };
+    return bilanzStand;
+  };
+
   const tokenMissingTotal = tokenPlans.reduce((n, tp) => n + tp.missing.length, 0);
   const missingTotal = scopeMissing('a') + scopeMissing('i') + tokenMissingTotal;
+  // Ausgewaehltes je Unterpunkt des Fensters: Kategorie der Akteure ("a|"),
+  // Kategorie der Welt-Items ("i|"), Spielmarken einer Szene ("t|").
+  const katZahlen = () => {
+    const m = new Map();
+    const plus = (k, n) => m.set(k, (m.get(k) ?? 0) + n);
+    for (const u of actorUnits()) plus(`a|${u.cat}`, state.actors.get(u.plan.id) && state.catsA[u.cat] && lineOn(u.lineId) ? 1 : 0);
+    for (const w of world.items) plus(`i|${w.cat}`, state.items.get(w.id) && state.catsI[w.cat] ? 1 : 0);
+    for (const tp of tokenPlans) plus(`t|${tp.scene.id}`, state.tokens.get(tp.key) ? 1 : 0);
+    return m;
+  };
+
   const initialTotal = totalSelected();
+  const alleEinheiten = [...actorUnits()].length + world.items.length + tokenPlans.reduce((n, tp) => n + tokenUnits(tp), 0);
 
   const pill = (n, bg, fg = '#fff') =>
     `<span style="display:inline-block;min-width:1.6em;text-align:center;padding:0 0.5em;margin-left:0.4em;border-radius:1em;background:${bg};color:${fg};font-size:0.85em;font-weight:bold;vertical-align:middle;">${n}</span>`;
-  const statBox = (n, label, color) => `
-    <div style="flex:1;text-align:center;border:1px solid rgba(0,0,0,0.25);border-radius:6px;padding:0.4rem 0.2rem;">
+  const statBox = (n, label, color, flex = 1) => `
+    <div style="flex:${flex};text-align:center;border:1px solid rgba(0,0,0,0.25);border-radius:6px;padding:0.4rem 0.2rem;">
       <div style="font-size:1.4em;font-weight:bold;color:${color};line-height:1.2;">${n}</div>
       <div style="font-size:0.8em;opacity:0.8;">${label}</div>
     </div>`;
@@ -1959,6 +2540,13 @@ async function argaConvertWorld(optionen = {}) {
   const catCheckbox = (attrName, value) =>
     `<input type="checkbox" ${attrName}="${esc(value)}"${istAn(attrName, value) ? ' checked' : ''} style="margin-right:0.45em;vertical-align:middle;">`;
 
+  // Im Vorschlagsfenster zeigt die Zahl eines Unterpunkts die Auswahl und
+  // wird bei jedem Haken nachgefuehrt, sonst steht der feste Wert.
+  const katPill = (schluessel, fest, interactive) => pill(
+    interactive ? `<span data-arga-katzahl="${esc(schluessel)}">${katZahlen().get(schluessel) ?? 0}</span>` : fest,
+    GREEN,
+  );
+
   const groupSummary = (countText, missing) =>
     `<summary style="${TOP_SUMMARY_STYLE}">${countText}${pill(nWord(missing, 'Problem', 'Probleme'), missing > 0 ? RED : GREEN)}</summary>`;
 
@@ -1978,42 +2566,83 @@ async function argaConvertWorld(optionen = {}) {
     return { html, sum: missingSum };
   };
 
-  const renderActorCategory = (cat, interactive) => {
+  const GRAU = '#757575';
+  const paarZeile = (from, to, n = 1) =>
+    `<div style="padding:0.06rem 0;">${esc(from)} <span style="opacity:0.55;">→</span> <strong>${esc(to)}</strong>${n > 1 ? ` <span style="opacity:0.55;">(×${n})</span>` : ''}</div>`;
+  const nebenBlock = (titel, farbe, zeilen, summe) => (summe
+    ? `<details style="margin-left:1.1rem;">
+          <summary style="cursor:pointer;color:${farbe};">${titel}${pill(summe, farbe)}</summary>
+          ${listBox(zeilen, '0.9rem')}
+        </details>`
+    : '');
+  // eintraege: { from, to, ok, ab, fehler } je Zeile der Kategorie.
+  const ergebnisKategorie = (label, eintraege, missHtml) => {
+    const sortiert = [...eintraege].sort((a, b) => a.from.localeCompare(b.from, 'de'));
+    const teil = (feld) => sortiert.filter((e) => e[feld]).map((e) => paarZeile(e.from, e.to, e[feld])).join('');
+    const summe = (feld) => sortiert.reduce((n, e) => n + e[feld], 0);
+    const ok = teil('ok');
+    return `<details>
+      <summary style="cursor:pointer;padding:0.25rem 0;font-weight:bold;">${label}${pill(summe('ok'), GREEN)}</summary>
+      ${ok ? listBox(ok, '1.1rem') : ''}
+    </details>${nebenBlock('Schreibfehler – nicht oder nur teilweise übersetzt', RED, teil('fehler'), summe('fehler'))}${nebenBlock('Abgewählt – nicht übersetzt', GRAU, teil('ab'), summe('ab'))}${missHtml}`;
+  };
+
+  const renderActorCategory = (cat, interactive, ergebnis) => {
     const view = catView.a[cat.key];
     const total = catTotalA(cat.key);
     const miss = missingBlock(cat, 'a', interactive);
     if (!total && !miss.sum) return '';
+    if (ergebnis) {
+      const eintraege = [...view.translations.values()]
+        .map((t) => ({ from: t.from, to: t.to, ...(bilanz().zeilen.get(t.id) ?? { ok: 0, ab: 0, fehler: 0 }) }));
+      return ergebnisKategorie(cat.label, eintraege, miss.html);
+    }
     const lines = [...view.translations.values()]
       .sort((a, b) => a.from.localeCompare(b.from, 'de'))
       .map((t) => `<label style="cursor:pointer;display:block;padding:0.06rem 0;">${interactive ? bullet('data-arga-line', t.id) : ''}${esc(t.from)} <span style="opacity:0.55;">\u2192</span> <strong>${esc(t.to)}</strong>${t.count > 1 ? ` <span style="opacity:0.55;">(\u00d7${t.count})</span>` : ''}</label>`)
       .join('');
     const box = interactive && total ? catCheckbox('data-arga-cat', cat.key) : '';
     return `<details data-arga-acc="a">
-      <summary style="cursor:pointer;padding:0.25rem 0;font-weight:bold;">${box}${cat.label}${pill(total, GREEN)}</summary>
+      <summary style="cursor:pointer;padding:0.25rem 0;font-weight:bold;">${box}${vorabLabel(cat.label)}${katPill(`a|${cat.key}`, total, interactive)}</summary>
       ${lines ? listBox(lines, '1.1rem') : ''}
     </details>${miss.html}`;
   };
 
-  const renderItemCategory = (cat, interactive) => {
+  const renderItemCategory = (cat, interactive, ergebnis) => {
     const itemsOfCat = world.items.filter((w) => w.cat === cat.key).sort((a, b) => a.from.localeCompare(b.from, 'de'));
     const total = itemsOfCat.length;
     const miss = missingBlock(cat, 'i', interactive);
     if (!total && !miss.sum) return '';
+    if (ergebnis) {
+      const eintraege = itemsOfCat.map((w) => {
+        const feld = bilanz().welt.get(w.id);
+        return { from: w.from, to: w.to, ok: feld === 'ok' ? 1 : 0, ab: feld === 'ab' ? 1 : 0, fehler: feld === 'fehler' ? 1 : 0 };
+      });
+      return ergebnisKategorie(cat.labelItems, eintraege, miss.html);
+    }
     const lines = itemsOfCat
       .map((w) => `<label style="cursor:pointer;display:block;padding:0.06rem 0;">${interactive ? bullet('data-arga-item', w.id) : ''}${esc(w.from)} <span style="opacity:0.55;">\u2192</span> <strong>${esc(w.to)}</strong></label>`)
       .join('');
     const box = interactive && total ? catCheckbox('data-arga-icat', cat.key) : '';
     return `<details data-arga-acc="i">
-      <summary style="cursor:pointer;padding:0.25rem 0;font-weight:bold;">${box}${cat.labelItems}${pill(total, GREEN)}</summary>
+      <summary style="cursor:pointer;padding:0.25rem 0;font-weight:bold;">${box}${vorabLabel(cat.labelItems)}${katPill(`i|${cat.key}`, total, interactive)}</summary>
       ${lines ? listBox(lines, '1.1rem') : ''}
     </details>${miss.html}`;
   };
 
-  const renderActorGroup = (interactive) => {
+  const renderActorGroup = (interactive, ergebnis) => {
     const actorRows = plans.map((p) => {
       const b = interactive ? bullet('data-arga-actor', p.id) : '';
       const possible = p.itemCount + p.headCount + (p.advances ? 1 : 0) + (p.kopfwerte ? 1 : 0) + p.effectChanges.length + p.choiceChanges.length;
-      const counts = [`${nWord(possible, 'Übersetzung', 'Übersetzungen')} möglich`];
+      const counts = [];
+      if (ergebnis) {
+        const st = bilanz().akteure.get(p.id) ?? { ok: 0, ab: 0, fehler: 0 };
+        counts.push(`${st.ok} übersetzt`);
+        if (st.ab) counts.push(`<span style="color:${GRAU};">${st.ab} abgewählt</span>`);
+        if (st.fehler) counts.push(`<span style="color:${RED};">Schreibfehler (${st.fehler} betroffen)</span>`);
+      } else {
+        counts.push(`${nWord(possible, 'Übersetzung', 'Übersetzungen')} möglich`);
+      }
       if (p.missingCount) counts.push(`<span style="color:${RED};">${p.missingCount} gescheitert</span>`);
       return `<div style="display:flex;justify-content:space-between;gap:0.6rem;padding:0.1rem 0;">
         <label style="cursor:pointer;">${b}${esc(p.name)}</label>
@@ -2030,15 +2659,15 @@ async function argaConvertWorld(optionen = {}) {
     return `<details${open} data-arga-acc="top">
       ${groupSummary(`-${plans.length}- ${word(plans.length, 'Akteur', 'Akteure')} gefunden`, scopeMissing('a'))}
       <div style="padding-left:1.5rem;">${rowsBlock}</div>
-      <div style="padding-left:2.8rem;">${CATS.map((c) => renderActorCategory(c, interactive)).join('')}</div>
+      <div style="padding-left:2.8rem;">${CATS.map((c) => renderActorCategory(c, interactive, ergebnis)).join('')}</div>
     </details>`;
   };
 
-  const renderItemGroup = (interactive) => {
+  const renderItemGroup = (interactive, ergebnis) => {
     const found = world.items.length + scopeMissing('i');
     const open = !interactive ? ' open' : '';
     const body = found
-      ? CATS.map((c) => renderItemCategory(c, interactive)).join('')
+      ? CATS.map((c) => renderItemCategory(c, interactive, ergebnis)).join('')
       : '<div style="opacity:0.7;">Keine Welt-Items mit offenen Übersetzungen.</div>';
     return `<details${open} data-arga-acc="top">
       ${groupSummary(`-${found}- ${word(found, 'Item', 'Items')} gefunden`, scopeMissing('i'))}
@@ -2062,7 +2691,7 @@ async function argaConvertWorld(optionen = {}) {
         </details>`;
   };
 
-  const renderTokenGroup = (interactive) => {
+  const renderTokenGroup = (interactive, ergebnis) => {
     const open = !interactive ? ' open' : '';
     let body;
     if (!tokenPlans.length) {
@@ -2070,7 +2699,7 @@ async function argaConvertWorld(optionen = {}) {
     } else {
       const szenen = new Map();
       for (const tp of tokenPlans) {
-        const s = szenen.get(tp.scene.id) ?? { name: tp.scene.name, tps: [] };
+        const s = szenen.get(tp.scene.id) ?? { id: tp.scene.id, name: tp.scene.name, tps: [] };
         s.tps.push(tp);
         szenen.set(tp.scene.id, s);
       }
@@ -2078,10 +2707,15 @@ async function argaConvertWorld(optionen = {}) {
         const zeilen = s.tps.map((tp) => {
           const n = tokenUnits(tp);
           const b = interactive && n ? bullet('data-arga-token', tp.key) : '';
-          const details = tp.lines
+          const stand = ergebnis && n ? bilanz().token.get(tp.key) : null;
+          const details = stand && stand !== 'ok' ? '' : tp.lines
             .map((l) => `<div style="margin-left:1.4rem;">${esc(l.from)} <span style="opacity:0.55;">→</span> <strong>${esc(l.to)}</strong></div>`)
             .join('');
-          const counts = [`${nWord(n, 'Übersetzung', 'Übersetzungen')} möglich`];
+          const counts = [];
+          if (stand === 'ok') counts.push(`${n} übersetzt`);
+          else if (stand === 'ab') counts.push(`<span style="color:${GRAU};">abgewählt – nicht übersetzt</span>`);
+          else if (stand === 'fehler') counts.push(`<span style="color:${RED};">Schreibfehler – nicht oder nur teilweise übersetzt</span>`);
+          else counts.push(`${nWord(n, 'Übersetzung', 'Übersetzungen')} möglich`);
           if (tp.missing.length) counts.push(`<span style="color:${RED};">${tp.missing.length} gescheitert</span>`);
           return `<div style="padding:0.1rem 0;">
             <div style="display:flex;justify-content:space-between;gap:0.6rem;">
@@ -2091,7 +2725,7 @@ async function argaConvertWorld(optionen = {}) {
         }).join('');
         const missSum = s.tps.reduce((n, tp) => n + tp.missing.length, 0);
         return `<details data-arga-acc="t">
-          <summary style="cursor:pointer;padding:0.25rem 0;font-weight:bold;">Szene „${esc(s.name)}“${pill(s.tps.length, GREEN)}${missSum ? pill(missSum, RED) : ''}</summary>
+          <summary style="cursor:pointer;padding:0.25rem 0;font-weight:bold;">Szene „${esc(s.name)}“${katPill(`t|${s.id}`, s.tps.length, interactive)}${missSum ? pill(missSum, RED) : ''}</summary>
           ${listBox(zeilen, '1.1rem')}
         </details>${tokenMissBlock(s.tps, interactive)}`;
       }).join('');
@@ -2102,7 +2736,7 @@ async function argaConvertWorld(optionen = {}) {
     </details>`;
   };
 
-  const renderReport = (interactive, withIntro) => `
+  const renderReport = (interactive, withIntro, ergebnis = false) => `
     <div style="display:flex;flex-direction:column;gap:${GAP};">
       ${withIntro ? (RUNDE > 1
         ? '<div>Einige Stellen lassen sich erst nach einem zweiten oder auch dritten Durchlauf zuordnen. Die beiden Nachprüfungen dauern jeweils nur wenige Sekunden. Im aktuellen Durchlauf wurden noch <strong>keine Änderungen</strong> vorgenommen. Was du vorhin abgewählt hast, ist auch hier abgewählt.</div>'
@@ -2111,15 +2745,21 @@ async function argaConvertWorld(optionen = {}) {
         ${statBox(plans.length, `${word(plans.length, 'Akteur', 'Akteure')} gefunden`, 'inherit')}
         ${statBox(world.items.length, `${word(world.items.length, 'Item', 'Items')} gefunden`, 'inherit')}
         ${statBox(tokenPlans.length, 'Token gefunden', 'inherit')}
-        ${statBox(initialTotal, `${word(initialTotal, 'Übersetzung', 'Übersetzungen')} möglich`, GREEN)}
-        ${statBox(missingTotal, `${word(missingTotal, 'Übersetzung', 'Übersetzungen')} gescheitert`, missingTotal ? RED : 'inherit')}
+        ${ergebnis
+          ? `${statBox(bilanz().gesamt.ok, 'übersetzt', GREEN)}${bilanz().gesamt.ab ? statBox(bilanz().gesamt.ab, 'abgewählt', GRAU) : ''}${bilanz().gesamt.fehler ? statBox(bilanz().gesamt.fehler, 'von Schreibfehlern betroffen', RED) : ''}`
+          : (interactive
+            ? statBox(`<span style="white-space:nowrap;"><span data-arga-auswahl style="color:${GREEN};">${initialTotal}</span> <span style="font-size:0.6em;font-weight:normal;">von</span> ${alleEinheiten}</span>`, 'Änderungen ausgewählt', 'inherit', 1.7)
+            : statBox(initialTotal, `${word(initialTotal, 'Übersetzung', 'Übersetzungen')} möglich`, GREEN))}
+        ${statBox(missingTotal, interactive ? 'gescheitert' : `${word(missingTotal, 'Übersetzung', 'Übersetzungen')} gescheitert`, missingTotal ? RED : 'inherit')}
       </div>
       ${analyzeErrors || entryErrors ? `<div style="color:${RED};font-size:0.85em;">Analysefehler: ${analyzeErrors + entryErrors} (Details in der Konsole, F12)</div>` : ''}
       <hr style="width:100%;margin:0;">
-      ${renderActorGroup(interactive)}
-      ${renderItemGroup(interactive)}
-      ${renderTokenGroup(interactive)}
+      ${renderActorGroup(interactive, ergebnis)}
+      ${renderItemGroup(interactive, ergebnis)}
+      ${renderTokenGroup(interactive, ergebnis)}
     </div>`;
+
+  argaStatusAus();
 
   if (!initialTotal) {
     // In der Nachpruefung gibt es nichts zu entscheiden - eine Meldung statt
@@ -2198,8 +2838,13 @@ async function argaConvertWorld(optionen = {}) {
       }
     }
     const applyBtn = el.querySelector('button[data-action="apply"]');
+    const auswahlFeld = el.querySelector('[data-arga-auswahl]');
+    const katFelder = [...el.querySelectorAll('[data-arga-katzahl]')];
     const refresh = () => {
       const n = totalSelected();
+      if (auswahlFeld) auswahlFeld.textContent = String(n);
+      const zahlen = katZahlen();
+      for (const feld of katFelder) feld.textContent = String(zahlen.get(feld.dataset.argaKatzahl) ?? 0);
       if (applyBtn) {
         applyBtn.textContent = `Jetzt übersetzen (${nWord(n, 'Änderung', 'Änderungen')})`;
         applyBtn.disabled = n === 0;
@@ -2212,9 +2857,20 @@ async function argaConvertWorld(optionen = {}) {
       });
     };
     wire('input[data-arga-actor]', (cb) => state.actors.set(cb.dataset.argaActor, cb.checked));
-    wire('input[data-arga-item]', (cb) => state.items.set(cb.dataset.argaItem, cb.checked));
+    // Geschrieben wird nur bei angehakter Kategorie; ihr Haken folgt deshalb
+    // den Zeilen und ist an, solange eine Zeile darin angehakt ist.
+    const katNachziehen = (cb, scope) => {
+      const det = cb.closest('details[data-arga-acc]');
+      const katBox = det?.querySelector(scope === 'a' ? 'input[data-arga-cat]' : 'input[data-arga-icat]');
+      if (!katBox) return;
+      const an = [...det.querySelectorAll(scope === 'a' ? 'input[data-arga-line]' : 'input[data-arga-item]')].some((c) => c.checked);
+      katBox.checked = an;
+      if (scope === 'a') state.catsA[katBox.dataset.argaCat] = an;
+      else state.catsI[katBox.dataset.argaIcat] = an;
+    };
+    wire('input[data-arga-item]', (cb) => { state.items.set(cb.dataset.argaItem, cb.checked); katNachziehen(cb, 'i'); });
     wire('input[data-arga-token]', (cb) => state.tokens.set(cb.dataset.argaToken, cb.checked));
-    wire('input[data-arga-line]', (cb) => state.linesA.set(cb.dataset.argaLine, cb.checked));
+    wire('input[data-arga-line]', (cb) => { state.linesA.set(cb.dataset.argaLine, cb.checked); katNachziehen(cb, 'a'); });
     const wireCat = (selector, scope) => {
       el.querySelectorAll(selector).forEach((cb) => {
         cb.addEventListener('click', (ev) => ev.stopPropagation());
@@ -2262,13 +2918,12 @@ async function argaConvertWorld(optionen = {}) {
   }
   if (choice !== 'apply') return;
 
-  // Vor dem Schreiben Umfang und geschaetzte Dauer nennen: der erste Lauf an
-  // einer grossen Welt kann eine Dreiviertelstunde beschaeftigt sein und sieht
-  // ohne Vorwarnung wie ein haengendes Foundry aus. Erst ab der Schwelle
-  // fragen, bei wenigen Aenderungen waere die Rueckfrage nur stoerend.
+  // Vor dem Schreiben den Umfang nennen: der erste Lauf an einer grossen Welt
+  // kann eine Dreiviertelstunde beschaeftigt sein und sieht ohne Vorwarnung wie
+  // ein haengendes Foundry aus. Erst ab der Schwelle fragen, bei wenigen
+  // Aenderungen waere die Rueckfrage nur stoerend.
   const ausgewaehltJetzt = totalSelected();
-  const geschaetztMs = ausgewaehltJetzt * msJeAenderung();
-  if (geschaetztMs >= WARNSCHWELLE_MS) {
+  if (ausgewaehltJetzt >= WARNSCHWELLE_AENDERUNGEN) {
     const bestand = [
       `${nWord(plans.filter((p) => state.actors.get(p.id)).length, 'Akteur', 'Akteure')}`,
       `${nWord(world.items.filter((w) => state.items.get(w.id)).length, 'Welt-Item', 'Welt-Items')}`,
@@ -2278,8 +2933,9 @@ async function argaConvertWorld(optionen = {}) {
       position: { width: 520 },
       content: `<div style="display:flex;flex-direction:column;gap:0.7rem;line-height:1.5;">
         <div>Es werden jetzt <strong>${ausgewaehltJetzt}</strong> Änderungen an ${bestand} geschrieben.</div>
-        <div>Das dauert nach dem bisherigen Erfahrungswert <strong>${schaetzText(geschaetztMs)}</strong>. Die Schätzung ist grob und hängt stark vom Rechner ab.</div>
-        <div>Foundry sollte in dieser Zeit geöffnet bleiben und nicht neu geladen werden. <strong>Hast du ein Backup der Welt?</strong></div>
+        <div>Das kann <strong>mehrere Minuten</strong> dauern, bei sehr großen Welten auch deutlich länger – je nach Rechner.</div>
+        <div>Bitte warte auf die grüne Abschlussmeldung. Foundry sollte in dieser Zeit geöffnet bleiben, nicht neu geladen und nicht bedient werden.</div>
+        <div style="color:${RED};font-weight:bold;">Hast du ein Backup der Welt angelegt?</div>
       </div>`,
       buttons: [
         { action: 'weiter', label: 'Ja, jetzt übersetzen' },
@@ -2290,8 +2946,11 @@ async function argaConvertWorld(optionen = {}) {
     if (weiter !== 'weiter') return;
   }
 
-  const startHint = ui.notifications.warn(`Die Konvertierung läuft (${nWord(ausgewaehltJetzt, 'Änderung', 'Änderungen')}, ${schaetzText(geschaetztMs)}). Bitte warte auf die Abschlussmeldung.`, { permanent: true });
-  const clearStartHint = () => { try { ui.notifications.remove?.(startHint); } catch (e) {} };
+  const startHint = ui.notifications.warn(`Die Konvertierung läuft (${nWord(ausgewaehltJetzt, 'Änderung', 'Änderungen')}). Das kann mehrere Minuten dauern – bitte warte auf die Abschlussmeldung.`, { permanent: true });
+  const clearStartHint = () => { try { ui.notifications.remove?.(startHint); } catch (e) {} argaSperreAus(); };
+  argaSperreZeigen(`Die Konvertierung läuft: ${nWord(ausgewaehltJetzt, 'Änderung wird', 'Änderungen werden')} geschrieben. Das kann mehrere Minuten dauern.`);
+  // Dem Browser Gelegenheit geben, die Sperre zu zeichnen, bevor geschrieben wird.
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
   // Ab hier wird geschrieben - die Pruefzeit am Bericht zaehlt nicht mit.
   const tAnwenden = jetzt();
 
@@ -2317,8 +2976,12 @@ async function argaConvertWorld(optionen = {}) {
     return [...byId.values()];
   };
 
+  const akteureZuSchreiben = plans.filter((p) => state.actors.get(p.id)).length;
+  let akteurGeschrieben = 0;
   for (const plan of plans) {
     if (!state.actors.get(plan.id)) continue;
+    akteurGeschrieben += 1;
+    argaSperreFortschritt(`Akteur ${akteurGeschrieben} von ${akteureZuSchreiben}`);
     const entries = [];
     const extras = [];
     for (const c of CATS) {
@@ -2359,7 +3022,7 @@ async function argaConvertWorld(optionen = {}) {
           byItem.set(ec.itemId, list);
         }
         for (const [itemId, ups] of byItem) {
-          const it = plan.actor.items.get(itemId);
+          const it = itemId === null ? plan.actor : plan.actor.items.get(itemId);
           if (!it) continue;
           await it.updateEmbeddedDocuments('ActiveEffect', ups);
           effDone += ups.length;
@@ -2390,6 +3053,7 @@ async function argaConvertWorld(optionen = {}) {
       if (updates.length || headDone || effDone || choiceDone) processed.push(plan.name);
     } catch (e) {
       applyErrors += 1;
+      fehlAkteure.add(plan.id);
       console.error(`Convert World | Übersetzen fehlgeschlagen für "${plan.name}"`, e);
     }
   }
@@ -2398,6 +3062,7 @@ async function argaConvertWorld(optionen = {}) {
   const worldNormal = worldSel.filter((w) => !w.effect && !w.choice);
   const worldEffects = worldSel.filter((w) => w.effect);
   const worldChoices = worldSel.filter((w) => w.choice);
+  if (worldSel.length) argaSperreFortschritt(`Akteure fertig – jetzt ${worldSel.length} Welt-Items`);
   // Wie beim Akteurs-Pfad: Woerterbuch-Updates zuerst, Eintrags-Updates danach.
   if (worldChoices.length) {
     try {
@@ -2407,10 +3072,10 @@ async function argaConvertWorld(optionen = {}) {
       if (csUpdates.length) {
         await Item.updateDocuments(csUpdates);
         doneChoices += csListe.length;
-        if (!processed.includes('Welt-Items')) processed.push('Welt-Items');
       }
     } catch (e) {
       applyErrors += 1;
+      for (const w of worldChoices) fehlWelt.add(w.id);
       console.error('Convert World | Übersetzen der Welt-Item-Auswahl-Pakete fehlgeschlagen', e);
     }
   }
@@ -2424,10 +3089,10 @@ async function argaConvertWorld(optionen = {}) {
       if (wUpdates.length) {
         await Item.updateDocuments(wUpdates);
         doneItems += wUpdates.length;
-        processed.push('Welt-Items');
       }
     } catch (e) {
       applyErrors += 1;
+      for (const w of worldNormal) fehlWelt.add(w.id);
       console.error('Convert World | Übersetzen der Welt-Items fehlgeschlagen', e);
     }
   }
@@ -2446,12 +3111,10 @@ async function argaConvertWorld(optionen = {}) {
         await it.updateEmbeddedDocuments('ActiveEffect', ups);
         effDone += ups.length;
       }
-      if (effDone) {
-        doneEffects += effDone;
-        if (!processed.includes('Welt-Items')) processed.push('Welt-Items');
-      }
+      doneEffects += effDone;
     } catch (e) {
       applyErrors += 1;
+      for (const w of worldEffects) fehlWelt.add(w.id);
       console.error('Convert World | Übersetzen der Welt-Item-Effekte fehlgeschlagen', e);
     }
   }
@@ -2459,8 +3122,13 @@ async function argaConvertWorld(optionen = {}) {
   let doneTokenNames = 0;
   const processedTokens = [];
   const sceneNameUpdates = new Map();
+  const sceneNameKeys = new Map();
+  const markenZuSchreiben = tokenPlans.filter((tp) => state.tokens.get(tp.key)).length;
+  let markeGeschrieben = 0;
   for (const tp of tokenPlans) {
     if (!state.tokens.get(tp.key)) continue;
+    markeGeschrieben += 1;
+    argaSperreFortschritt(`Spielmarke ${markeGeschrieben} von ${markenZuSchreiben}`);
     try {
       let getan = 0;
       // Woerterbuch-Updates zuerst, Eintrags-Updates danach - wie beim Akteur.
@@ -2502,11 +3170,13 @@ async function argaConvertWorld(optionen = {}) {
         const list = sceneNameUpdates.get(tp.scene) ?? [];
         list.push(tp.nameUpdate);
         sceneNameUpdates.set(tp.scene, list);
+        sceneNameKeys.set(tp.scene, [...(sceneNameKeys.get(tp.scene) ?? []), tp.key]);
         getan += 1;
       }
       if (getan) processedTokens.push(`${tp.name} (${tp.scene.name})`);
     } catch (e) {
       applyErrors += 1;
+      fehlToken.add(tp.key);
       console.error(`Convert World | Übersetzen fehlgeschlagen für Token "${tp.name}" (Szene "${tp.scene?.name}")`, e);
     }
   }
@@ -2516,6 +3186,7 @@ async function argaConvertWorld(optionen = {}) {
       doneTokenNames += ups.length;
     } catch (e) {
       applyErrors += 1;
+      for (const key of sceneNameKeys.get(scene) ?? []) fehlToken.add(key);
       console.error(`Convert World | Umbenennen der Token fehlgeschlagen (Szene "${scene?.name}")`, e);
     }
   }
@@ -2550,7 +3221,10 @@ async function argaConvertWorld(optionen = {}) {
     akteure: plans.filter((p) => !state.actors.get(p.id)).map((p) => p.id),
     weltItems: world.items.filter((w) => !state.items.get(w.id)).map((w) => w.id),
     token: tokenPlans.filter((tp) => !state.tokens.get(tp.key)).map((tp) => tp.key),
-    zeilen: [...state.linesA].filter(([, an]) => an === false).map(([id]) => id),
+    zeilen: [...state.linesA].filter(([, an]) => an === false)
+      .map(([id]) => aLineInfo.get(id))
+      .filter((z) => z)
+      .map((z) => `${z.cat}\u0001${z.von}\u0001${z.nach}`),
     katA: Object.entries(state.catsA).filter(([, an]) => !an).map(([k]) => k),
     katI: Object.entries(state.catsI).filter(([, an]) => !an).map(([k]) => k),
   };
@@ -2563,8 +3237,10 @@ async function argaConvertWorld(optionen = {}) {
         <p>Übersetzt: ${nWord(doneItems, 'Item', 'Items')}, ${nWord(doneEffects, 'Effekt', 'Effekte')}, ${nWord(doneChoices, 'Text-Update (Auswahl-Pakete/Aktionen/Notizen/Werte)', 'Text-Updates (Auswahl-Pakete/Aktionen/Notizen/Werte)')}, ${nWord(doneHeads, 'Akteur-Feld', 'Akteur-Felder')}, ${nWord(doneTokenNames, 'Token-Name', 'Token-Namen')}${applyErrors ? ` \u00b7 Fehler: ${applyErrors}` : ''}</p>
         <p>Dauer: ${esc(zeitText)}</p>
         <p>Bearbeitete Akteure: ${esc(processed.join(', ') || 'keine')}</p>
+        <p>Bearbeitete Welt-Items: ${worldSel.filter((w) => !fehlWelt.has(w.id)).length}</p>
         <p>Bearbeitete Token: ${esc(processedTokens.join(', ') || 'keine')}</p>
-        ${renderReport(false, false)}
+        <p style="color:#c62828;"><em>Journale und Abenteuertexte wandelt der Konverter nicht um, da ansonsten mögliche eigene Notizen überschrieben würden. Wer die Texte deutsch haben möchte, löscht das entsprechende englische Journal aus der Welt und importiert es aus dem Kompendium neu.</em></p>
+        ${renderReport(false, false, true)}
       `;
       await JournalEntry.create({
         name: `Übersetzungsbericht ${when}`,
@@ -2577,7 +3253,6 @@ async function argaConvertWorld(optionen = {}) {
   }
 
   clearStartHint();
-  merkeTempo(ausgewaehltJetzt, ZEIT.anwenden);
   const kopf = RUNDE > 1 ? `Nachprüfung (Runde ${RUNDE}) abgeschlossen` : 'Konvertierung abgeschlossen';
   const result = `${kopf}: ${nWord(doneItems, 'Item', 'Items')}, ${nWord(doneEffects, 'Effekt', 'Effekte')}, ${nWord(doneChoices, 'Text-Update (Auswahl-Pakete/Aktionen/Notizen/Werte)', 'Text-Updates (Auswahl-Pakete/Aktionen/Notizen/Werte)')}, ${nWord(doneHeads, 'Akteur-Feld', 'Akteur-Felder')} und ${nWord(doneTokenNames, 'Token-Name', 'Token-Namen')} übersetzt.${journalNote}${weightNote}`;
   if (applyErrors) {
@@ -2608,17 +3283,19 @@ async function argaConvertWorld(optionen = {}) {
     weltItems: vereinige('weltItems'),
     token: vereinige('token'),
     zeilen: vereinige('zeilen'),
-    katA: vereinige('katA'),
-    katI: vereinige('katI'),
+    // Jede Runde kennt alle Kategorien; ihr Stand im Fenster gilt, damit eine
+    // wieder angehakte Kategorie in der naechsten Runde nicht erneut aus ist.
+    katA: abgewaehlt.katA,
+    katI: abgewaehlt.katI,
   };
-  const nachHint = ui.notifications.info('Nachprüfung: der Konverter sieht nach, ob durch diesen Durchlauf weitere Übersetzungen zuordenbar geworden sind …', { permanent: true });
+  argaStatusZeigen('Nachprüfung: der Konverter sieht nach, ob durch diesen Durchlauf weitere Übersetzungen zuordenbar geworden sind …');
   try {
     await argaConvertWorld({ runde: RUNDE + 1, abgewaehlt: abgewaehltGesamt });
   } catch (e) {
     console.error('Convert World | Nachprüfung fehlgeschlagen', e);
     ui.notifications.warn('Die Nachprüfung ist fehlgeschlagen (Details in der Konsole, F12). Der Durchlauf selbst ist davon unberührt.', { permanent: true });
   } finally {
-    try { ui.notifications.remove?.(nachHint); } catch (e) {}
+    argaStatusAus();
   }
 }
 
@@ -2639,10 +3316,31 @@ class ArgaConvertSettingsMenu extends foundry.applications.api.ApplicationV2 {
   }
 }
 
+// Foundry gibt den Hinweistext eines Einstellungs-Menüs als reinen Text aus. Die
+// Fassung mit Hervorhebungen und Absatz wird deshalb nach dem Aufbau des
+// Einstellungsfensters eingesetzt; `hint` bleibt als Rückfall ohne Auszeichnung.
+const ARGA_CONVERT_HINWEIS_1 = 'Der Konverter übersetzt dauerhaft bereits in der Welt existierende englische Items ins Deutsche. Dies funktioniert aktuell mit den Modulen';
+const ARGA_CONVERT_MODULE = ["Arga's SWADE Translation (German)", "Arga's SWADE SciFi Companion (German)", "Arga's SWADE Horror Companion (German)"];
+const ARGA_CONVERT_HINWEIS_2 = 'Nach klicken des Buttons wird zunächst nur eine Bestandsaufnahme durchgeführt. Die Konvertierung erfolgt dann in einem nächsten Schritt.';
+const argaConvertModulListe = (auszeichnen) => {
+  const namen = ARGA_CONVERT_MODULE.map((n) => (auszeichnen ? `<strong><em>${n}</em></strong>` : n));
+  return `${namen.slice(0, -1).join(', ')} und ${namen.at(-1)}`;
+};
+
+Hooks.on('renderSettingsConfig', (app, element) => {
+  try {
+    const wurzel = (element instanceof HTMLElement) ? element : (element?.[0] ?? app?.element);
+    const knopf = wurzel?.querySelector?.(`button[data-key="${MODULE_ID}.convertWorldMenu"]`);
+    const hinweis = knopf?.closest('.form-group')?.querySelector('p.hint');
+    if (!hinweis) return;
+    hinweis.innerHTML = `${ARGA_CONVERT_HINWEIS_1} ${argaConvertModulListe(true)}.<span style="display:block;height:0.5em;"></span>${ARGA_CONVERT_HINWEIS_2}`;
+  } catch (e) {}
+});
+
 Hooks.once('init', () => {
   game.settings.registerMenu(MODULE_ID, 'convertWorldMenu', {
     name: 'Akteure und Items konvertieren',
-    hint: 'Nach klicken des Buttons wird zunächst nur eine Bestandsaufnahme durchgeführt. Die Konvertierung erfolgt dann in einem nächsten Schritt.',
+    hint: `${ARGA_CONVERT_HINWEIS_1} ${argaConvertModulListe(false)}. ${ARGA_CONVERT_HINWEIS_2}`,
     label: 'Konvertieren',
     icon: 'fa-solid fa-language',
     type: ArgaConvertSettingsMenu,
