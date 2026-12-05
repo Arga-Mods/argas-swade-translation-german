@@ -57,7 +57,7 @@ https://foundryvtt.com/packages/argas-swade-translation-german
 
 <br>
 
-## Voraussetzungen
+## Voraussetzungen 
 - [Babele](https://foundryvtt.com/packages/babele) – Übersetzungs-Framework
 - [SWADE-System](https://foundryvtt.com/packages/swade) – kostenloses Spielsystem
 - [SWADE Core Rules](https://foundryvtt.com/packages/swade-core-rules) – kostenpflichtiges Premium-Modul von Pinnacle
